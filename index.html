@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>encollab — Self-hosted post-quantum E2EE collaboration</title>
-  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Install the Linux client or server with curl | sh.">
+  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Install the client or server with a one-line command for Linux or Windows.">
   <meta name="theme-color" content="#070b10">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -38,19 +38,23 @@
           <div class="eyebrow">Self-hosted · Zero-knowledge · PQ-hybrid E2EE</div>
           <h1>Encrypted collaboration.</h1>
           <p class="lede">encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. It features chat, tasks, calendars, files, collaborative documents, and Git hosting through two standalone Rust binaries: an untrusted server, and a local client that keeps keys, decrypts content, and serves the Web UI on your machine.</p>
-          <div class="install-stack" aria-label="Linux curl install commands">
+          <div class="install-stack" data-os-install aria-label="Client and server install commands">
+            <div class="install-os-bar">
+              <span class="install-os-name" data-os-current>Linux</span>
+              <button class="os-reveal" type="button" data-os-reveal>Show Windows install</button>
+            </div>
             <div class="install-cmd">
               <div class="install-label">Client install</div>
               <div class="codeblock">
                 <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="hero-curl-client">Copy</button></div>
-                <pre id="hero-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
+                <pre id="hero-curl-client" data-linux="curl -fsSL https://encollab.cc/c | sh" data-windows="irm https://encollab.cc/c.ps1 | iex">curl -fsSL https://encollab.cc/c | sh</pre>
               </div>
             </div>
             <div class="install-cmd">
               <div class="install-label">Server install</div>
               <div class="codeblock">
                 <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="hero-curl-server">Copy</button></div>
-                <pre id="hero-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+                <pre id="hero-curl-server" data-linux="curl -fsSL https://encollab.cc/s | sh" data-windows="irm https://encollab.cc/s.ps1 | iex">curl -fsSL https://encollab.cc/s | sh</pre>
               </div>
             </div>
           </div>
@@ -234,27 +238,31 @@
     <section class="section" id="quickstart">
       <div class="wrap">
         <div class="section-head">
-          <h2>Install with curl | sh</h2>
-          <p>On Linux, start with the official client or server installer. Each script fetches the latest stable <code>vX.Y</code> or <code>vX.Y.Z</code> release, verifies the matching SHA-256 checksums, and installs the musl binary. Manual archive downloads are listed after the one-line commands.</p>
+          <h2>Install with one command</h2>
+          <p>Start with the official client or server installer for this computer. Each script fetches the latest stable <code>vX.Y</code> or <code>vX.Y.Z</code> release, verifies the matching SHA-256 checksums, and installs the official binary. Manual archive downloads are listed after the one-line commands.</p>
         </div>
 
-        <div class="install-stack install-stack-wide">
+        <div class="install-stack install-stack-wide" data-os-install>
+          <div class="install-os-bar">
+            <span class="install-os-name" data-os-current>Linux</span>
+            <button class="os-reveal" type="button" data-os-reveal>Show Windows install</button>
+          </div>
           <div class="install-cmd">
             <div class="install-label">Client install</div>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-client">Copy</button></div>
-              <pre id="linux-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
+              <pre id="linux-curl-client" data-linux="curl -fsSL https://encollab.cc/c | sh" data-windows="irm https://encollab.cc/c.ps1 | iex">curl -fsSL https://encollab.cc/c | sh</pre>
             </div>
           </div>
           <div class="install-cmd">
             <div class="install-label">Server install</div>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-server">Copy</button></div>
-              <pre id="linux-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+              <pre id="linux-curl-server" data-linux="curl -fsSL https://encollab.cc/s | sh" data-windows="irm https://encollab.cc/s.ps1 | iex">curl -fsSL https://encollab.cc/s | sh</pre>
             </div>
           </div>
         </div>
-        <p class="note">The client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
+        <p class="note" data-os-note data-linux="The Linux client script installs encollab-client for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install encollab-server as a systemd service with root privileges. Pin a release with ENCOLLAB_VERSION=v0.1.0." data-windows="The Windows client script installs encollab-client.exe for the current user and can register a logon scheduled task. The Windows server script can register a startup scheduled task when PowerShell is run as Administrator. Pin a release with ENCOLLAB_VERSION=v0.1.0.">The Linux client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
 
         <div class="section-head" style="margin-top:36px">
           <h2>Manual release download</h2>
@@ -388,19 +396,23 @@ docker run -d --name encollab-client \
         <div class="cta">
           <div>
             <h2>Install encollab</h2>
-            <div class="install-stack">
+            <div class="install-stack" data-os-install>
+              <div class="install-os-bar">
+                <span class="install-os-name" data-os-current>Linux</span>
+                <button class="os-reveal" type="button" data-os-reveal>Show Windows install</button>
+              </div>
               <div class="install-cmd">
                 <div class="install-label">Client install</div>
                 <div class="codeblock">
                   <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="cta-curl-client">Copy</button></div>
-                  <pre id="cta-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
+                  <pre id="cta-curl-client" data-linux="curl -fsSL https://encollab.cc/c | sh" data-windows="irm https://encollab.cc/c.ps1 | iex">curl -fsSL https://encollab.cc/c | sh</pre>
                 </div>
               </div>
               <div class="install-cmd">
                 <div class="install-label">Server install</div>
                 <div class="codeblock">
                   <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="cta-curl-server">Copy</button></div>
-                  <pre id="cta-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+                  <pre id="cta-curl-server" data-linux="curl -fsSL https://encollab.cc/s | sh" data-windows="irm https://encollab.cc/s.ps1 | iex">curl -fsSL https://encollab.cc/s | sh</pre>
                 </div>
               </div>
             </div>
