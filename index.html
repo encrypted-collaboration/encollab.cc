@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>encollab — Self-hosted post-quantum E2EE collaboration</title>
+  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Download official binaries from GitHub Releases.">
+  <meta name="theme-color" content="#070b10">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-mark" src="favicon.svg" width="34" height="34" alt="">
+        <span>encollab<small>Encrypted collaboration</small></span>
+      </a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <nav class="nav" id="site-nav" data-nav>
+        <a href="#features">Features</a>
+        <a href="#security">Security</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="https://github.com/encrypted-collaboration/encollab">GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Self-hosted · Zero-knowledge · PQ-hybrid E2EE</div>
+          <h1>Encrypted collaboration.</h1>
+          <p class="lede">encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. It ships as two standalone Rust binaries: an untrusted server, and a local client that keeps keys, decrypts content, and serves the Web UI on your machine.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
+            <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab">View source on GitHub</a>
+          </div>
+          <div class="hero-meta">
+            <span class="chip">Linux x64 static musl</span>
+            <span class="chip">Windows x64 MSVC</span>
+            <span class="chip">SHA256SUMS.txt</span>
+          </div>
+        </div>
+        <aside class="hero-card" aria-label="How encollab is packaged">
+          <div class="flow">
+            <div class="flow-node">
+              <strong>encollab-client</strong>
+              <span>Local E2EE daemon, SQLite projection, yrs CRDT engine, browser Web UI, and Git Smart HTTP bridge on 127.0.0.1.</span>
+            </div>
+            <div class="flow-arrow">TLS 1.3 · X25519MLKEM768 · zero-PII mTLS</div>
+            <div class="flow-node">
+              <strong>encollab-server</strong>
+              <span>Untrusted event and blob store, RFC 9497 OPRF invite verifier, WebSocket relay, and append-only Merkle transparency log.</span>
+            </div>
+            <div class="flow-arrow">Ciphertext only</div>
+            <div class="flow-node">
+              <strong>Clients</strong>
+              <span>Verify signatures and team roles, then decrypt locally. Display names, files, chat, and Git metadata never leave in plaintext.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>A full workspace, encrypted on the client</h2>
+          <p>The Web UI is embedded in the client binary. Chat, tasks, calendars, files, collaborative documents, and Git hosting all run against locally decrypted state.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14v9H8l-3 3V6z"/></svg></div>
+            <h3>Chat, threads, ephemeral rooms, calls</h3>
+            <p>Persistent team channels with FTS5 search, edits, deletes, pins, drag-and-drop or paste attachments, and calendar invite cards. Threaded replies stay off the main channel unless you also send them there. Ephemeral text is relayed in RAM over WebSockets. P2P WebRTC audio and video use SFrame key derivation and need localhost or HTTPS.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h6v10H5zM13 7h6v6h-6zM13 15h6v2h-6z"/></svg></div>
+            <h3>Task tracker</h3>
+            <p>Drag-and-drop Kanban with per-team columns, plus a filterable list view. Issue pages render Markdown, comments, tags, custom fields, and an activity log. Issues can link to other issues, Git commits, files, and calendar entries. Commit messages that mention an issue key auto-link; closing keywords on main or master move the issue to Done.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></div>
+            <h3>Personal and team calendars</h3>
+            <p>Month grid and a 24-hour week timeline merge personal and team calendars with per-calendar visibility. Events can recur daily, weekly, or monthly, carry RSVP tracking, and reference issues or pull requests with # links.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h7l2 2h7v10H4z"/></svg></div>
+            <h3>Files and collaborative suite</h3>
+            <p>Encrypted uploads are chunked in 1 MiB blobs with a random file encryption key per file. Images, PDFs, and Markdown open inline. Collaborative editors cover .md, .rdoc rich text, .sheet spreadsheets with 71 functions and Bar, Line, Pie, and X-Y Scatter charts, and .deck slides with a fullscreen presenter.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="7" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8.6 8.6 10.6 15M15.4 8.6 13.4 15"/></svg></div>
+            <h3>Encrypted Git hosting</h3>
+            <p>Standard git clone, push, and pull go through a local Smart HTTP bridge, so host Git must be on PATH. The UI browses branches, files, and commit history, and supports pull requests, review approvals, and bare merges. A downloadable pre-commit hook helps keep real email addresses out of commits.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 1 0-7l1-1a5 5 0 0 1 7 7l-1 1"/><path d="M14 11a5 5 0 0 1 0 7l-1 1a5 5 0 1 1-7-7l1-1"/></svg></div>
+            <h3>Universal links</h3>
+            <p>Type # in chat, issues, calendar, pull requests, and docs to autocomplete Issues such as #ENG-1 and pull requests such as #PR-1. Hash routes keep channels, issues, commits, files, folders, and events bookmarkable, including browser Back and Forward.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Zero-knowledge by construction</h2>
+          <p>Honest clients encrypt application content and metadata before upload. The server stores ciphertext, public identity material, and operational metadata needed to relay and retain events.</p>
+        </div>
+        <div class="split">
+          <article class="card see">
+            <h3>What the server can see</h3>
+            <ul>
+              <li>Bech32m IDs: u1… users, d1… devices, t1… teams</li>
+              <li>Post-quantum public keys and SigChain role or membership structure</li>
+              <li>Encrypted object sizes, event counts, timestamps, and connection timing</li>
+              <li>Per-user and per-team byte totals</li>
+            </ul>
+          </article>
+          <article class="card never">
+            <h3>What the server never sees</h3>
+            <ul>
+              <li>Display names, team names, and channel names</li>
+              <li>File names and paths, issue titles, descriptions, and fields</li>
+              <li>Calendar details, Git repository or branch names, and commit messages</li>
+              <li>Chat content and plaintext invite codes</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px">
+          <article class="card">
+            <h3>Hard invariants</h3>
+            <ul>
+              <li>No plaintext application content on the server.</li>
+              <li>Clients verify each event’s author device key and team role at the referenced epoch before decrypting or applying it.</li>
+              <li>Removing a member rotates the per-team key and wraps the new key only to remaining members. Historical data is not re-encrypted.</li>
+              <li>SigChain links are hash-chained and appended to an RFC 6962 Merkle log. Clients pin heads and alert on rollback or equivocation.</li>
+              <li>The local Web UI requires an HttpOnly SameSite=Strict session cookie, or a Bearer/Basic token for Git. Untrusted uploads are forced to download with a sandboxed CSP.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Invites, devices, recovery</h3>
+            <ul>
+              <li>Invite codes use RFC 9497 OPRF. The plaintext code is never sent to or stored on the server. Owner invites are created only from the server CLI.</li>
+              <li>CA-less registration channel-binds the invite proof to the server TLS leaf certificate and pins that certificate for later mTLS.</li>
+              <li>A second device is paired with an 8-character SAS check. Revoking a device rotates the user public key epoch.</li>
+              <li>If every device is lost, the 24-word Backup Paper Key can provision a new device and unwrap encryption key history.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="table-wrap" style="margin-top:18px">
+          <table>
+            <thead>
+              <tr><th>Primitive</th><th>Suite v1</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Hybrid KEM</td><td><code>X25519 + ML-KEM-768</code> (FIPS 203), combined with BLAKE3-KDF</td></tr>
+              <tr><td>Hybrid signatures</td><td><code>Ed25519 + ML-DSA-65</code> (FIPS 204); both signatures must verify</td></tr>
+              <tr><td>Symmetric AEAD</td><td><code>XChaCha20-Poly1305</code> with AAD binding space, epoch, object type, and author</td></tr>
+              <tr><td>Hashing and KDF</td><td><code>BLAKE3</code>; optional local keystore passphrase uses <code>Argon2id</code></td></tr>
+              <tr><td>Transport</td><td>TLS 1.3 <code>X25519MLKEM768</code> plus zero-PII mTLS client certificates</td></tr>
+              <tr><td>Invites</td><td>RFC 9497 OPRF over ristretto255, with TLS certificate channel binding</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Local state, untrusted relay</h2>
+          <p>Each client keeps <code>local.sqlite</code> as a deterministic materialized view of signed, epoch-encrypted events and content-addressed blobs fetched from the server.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Offline-ready sync</h3>
+            <p>Concurrent edits converge with Hybrid Logical Clocks for scalar fields and yrs CRDTs for collaborative text. Authorized writers can upload signed snapshots so new joiners can fast-sync.</p>
+          </article>
+          <article class="card">
+            <h3>Team membership</h3>
+            <p>Roles include view_only, write, and admin. Newly added members receive live membership notifications and sync team history for files, calendar, issues, chat, and Git repositories.</p>
+          </article>
+          <article class="card">
+            <h3>Hardened server install</h3>
+            <p>The Linux installer places a static binary, creates unprivileged user encollab, and enables a systemd unit. Do not terminate TLS at a reverse proxy in front of encollab-server; it handles TLS 1.3 and mTLS directly.</p>
+          </article>
+        </div>
+        <div class="table-wrap" style="margin-top:18px">
+          <table>
+            <thead>
+              <tr><th>Path</th><th>Role</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>crates/encollab-crypto</code></td><td>PQ-hybrid KEM and signatures, AEAD, Bech32m IDs, OPRF, SigChains, Merkle log, TLS</td></tr>
+              <tr><td><code>crates/encollab-proto</code></td><td>Wire types, encrypted event payloads, HLC timestamps, universal links</td></tr>
+              <tr><td><code>crates/encollab-server</code></td><td>Zero-knowledge store, OPRF invites, Merkle log, Owner Admin API, RAM-only relay</td></tr>
+              <tr><td><code>crates/encollab-client</code></td><td>Keystore, transport, SQLite reducer, CRDTs, Git bridge, local Web UI API</td></tr>
+              <tr><td><code>web/</code></td><td>Single-page UI embedded in release client builds</td></tr>
+              <tr><td><code>deploy/</code> · <code>docker/</code></td><td>systemd unit and install script; unprivileged server and client images</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Deploy from GitHub Releases</h2>
+          <p>Download the archive for your platform, then verify with <code>SHA256SUMS.txt</code> if you want. Official packages currently target Linux x64 static musl and Windows x64. Release builds embed the Web UI in the client binary.</p>
+        </div>
+
+        <details class="panel" open>
+          <summary>Linux x64 — server and client</summary>
+          <div class="panel-body">
+            <p class="note">The server archive includes <code>install-server.sh</code>. Replace the hostname with your real DNS name. Open TCP 8443, or 443 if you bind there.</p>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-server">Copy</button></div>
+              <pre id="linux-server">tar -xzf encollab-server-&lt;version&gt;-x86_64-linux-musl.tar.gz
+sudo ./install-server.sh --dns-names your.server.example,localhost --bind 0.0.0.0:8443
+sudo -u encollab /usr/local/bin/encollab-server admin \
+  --data-dir /var/lib/encollab invite-create --role owner --uses 1</pre>
+            </div>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-client">Copy</button></div>
+              <pre id="linux-client">tar -xzf encollab-client-&lt;version&gt;-x86_64-linux-musl.tar.gz
+sudo install -m 0755 encollab-client /usr/local/bin/encollab-client
+encollab-client serve \
+  --data-dir ~/.local/share/encollab \
+  --bind 127.0.0.1:8080 \
+  --server-url https://your.server.example:8443</pre>
+            </div>
+            <p class="note">Open <code>http://127.0.0.1:8080</code>, register with the invite code, and save the 24-word Backup Paper Key. A local passphrase is optional on a trusted, disk-encrypted device.</p>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Windows x64</summary>
+          <div class="panel-body">
+            <p class="note">Start the server first so its TLS certificate is generated with your real hostname. Create the Owner invite in a second terminal; the plaintext code is printed once.</p>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="win-server">Copy</button></div>
+              <pre id="win-server">.\encollab-server.exe serve `
+  --data-dir C:\encollab\server `
+  --bind 0.0.0.0:8443 `
+  --dns-names your.server.example,localhost,127.0.0.1
+
+.\encollab-server.exe admin --data-dir C:\encollab\server invite-create --role owner --uses 1</pre>
+            </div>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="win-client">Copy</button></div>
+              <pre id="win-client">.\encollab-client.exe serve `
+  --data-dir "$env:APPDATA\encollab" `
+  --bind 127.0.0.1:8080 `
+  --server-url https://your.server.example:8443</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Docker, unprivileged</summary>
+          <div class="panel-body">
+            <p class="note">Both images run as non-root and need no FUSE, CAP_SYS_ADMIN, or privileged flags. Build from the repository, then create the Owner invite after the server starts.</p>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="docker-cmds">Copy</button></div>
+              <pre id="docker-cmds">docker build -f docker/Dockerfile.server -t encollab-server:latest .
+docker build -f docker/Dockerfile.client -t encollab-client:latest .
+
+docker run -d --name encollab-server \
+  -p 8443:8443 \
+  -v encollab_server:/var/lib/encollab \
+  encollab-server:latest serve \
+  --data-dir /var/lib/encollab \
+  --bind 0.0.0.0:8443 \
+  --dns-names &lt;YOUR_SERVER_HOST&gt;,localhost
+
+docker exec encollab-server encollab-server admin \
+  --data-dir /var/lib/encollab invite-create --role owner --uses 1
+
+docker run -d --name encollab-client \
+  -p 127.0.0.1:8080:8080 \
+  -v encollab_client:/data \
+  -e ENCOLLAB_SERVER_URL=https://&lt;YOUR_SERVER_HOST&gt;:8443 \
+  encollab-client:latest serve --data-dir /data --bind 0.0.0.0:8080</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>Build from source</summary>
+          <div class="panel-body">
+            <p class="note">Requires cargo, cmake, perl, pkg-config, and git for the client Git bridge.</p>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="source-build">Copy</button></div>
+              <pre id="source-build">cargo build --release --bins
+./target/release/encollab-server serve \
+  --data-dir ./data/server \
+  --bind 0.0.0.0:8443 \
+  --dns-names localhost,127.0.0.1
+./target/release/encollab-server admin --data-dir ./data/server invite-create --role owner --uses 1
+./target/release/encollab-client serve \
+  --data-dir ./data/client \
+  --bind 127.0.0.1:8080 \
+  --server-url https://127.0.0.1:8443</pre>
+            </div>
+          </div>
+        </details>
+
+        <div class="steps" style="margin-top:28px">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div>
+              <h3>Start the server and create an Owner invite</h3>
+              <p class="note">On first run the server generates its OPRF secret, internal certificate authority, and TLS certificate in the data directory. Include every hostname or IP clients will use in <code>--dns-names</code>.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div>
+              <h3>Start the local client</h3>
+              <p class="note">The client binds the Web UI and Git bridge on localhost by default. Git hosting needs the host <code>git</code> command on PATH.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div>
+              <h3>Register in the browser</h3>
+              <p class="note">Choose New Account (Invite), enter the server URL, invite code, and display name. Save the 24-word Backup Paper Key before opening the workspace. Pair another device later from Devices &amp; Security.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="cta">
+          <div>
+            <h2>Download official binaries</h2>
+            <p>Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. Source, issues, and documentation live in the main repository.</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
+            <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab">View repository</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>encollab · self-hosted post-quantum hybrid E2EE collaboration</div>
+      <div class="footer-links">
+        <a href="https://github.com/encrypted-collaboration/encollab">Repository</a>
+        <a href="https://github.com/encrypted-collaboration/encollab/releases">Releases</a>
+        <a href="download/">/download/</a>
+        <a href="releases.html">releases.html</a>
+      </div>
+    </div>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>
