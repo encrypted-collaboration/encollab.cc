@@ -3,6 +3,9 @@
 #   curl -fsSL https://encollab.cc/s | sh
 #   wget -qO- https://encollab.cc/s | sh
 #
+# Linux x86_64 and macOS Apple Silicon use this POSIX script.
+# Windows Git Bash / MSYS / Cygwin hands off to the PowerShell installer.
+#
 # Environment:
 #   ENCOLLAB_VERSION          Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_SYSTEM_INSTALL   yes/no; skip the root/system-service prompt
@@ -21,7 +24,9 @@ USER_AGENT="encollab-install/1.0"
 COMPONENT="server"
 BIN_NAME="encollab-server"
 SUMS_NAME="SHA256SUMS-server.txt"
-ARCHIVE_SUFFIX="x86_64-linux-musl.tar.gz"
+PS1_URL="https://encollab.cc/s.ps1"
+ARCHIVE_SUFFIX=""
+PLATFORM=""
 
 WORKDIR=""
 HTTP_TOOL=""
@@ -252,21 +257,99 @@ resolve_tag() {
   info "Latest stable release: ${TAG}"
 }
 
-detect_platform() {
+is_windows_posix() {
   _os=$(uname -s 2>/dev/null || echo unknown)
-  _arch=$(uname -m 2>/dev/null || echo unknown)
   case ${_os} in
-    Linux) ;;
-    *)
-      die "unsupported OS '${_os}'. This installer currently supports Linux x86_64 (static musl archives). Download other platforms from ${HTML_RELEASES}"
-      ;;
+    MINGW*|MSYS*|CYGWIN*|Windows_NT) return 0 ;;
+    Linux|Darwin) return 1 ;;
   esac
+  case ${OS:-} in
+    Windows_NT) return 0 ;;
+  esac
+  return 1
+}
+
+find_powershell() {
+  if have_cmd powershell.exe; then
+    printf '%s\n' powershell.exe
+  elif have_cmd pwsh.exe; then
+    printf '%s\n' pwsh.exe
+  elif have_cmd powershell; then
+    printf '%s\n' powershell
+  elif have_cmd pwsh; then
+    printf '%s\n' pwsh
+  else
+    return 1
+  fi
+}
+
+handoff_windows_powershell() {
+  info "Windows Git Bash / MSYS / Cygwin detected."
+  info "Handing off to the PowerShell installer:"
+  info "  irm ${PS1_URL} | iex"
+  _ps=$(find_powershell) || die "PowerShell was not found. Open PowerShell and run: irm ${PS1_URL} | iex"
+  "${_ps}" -NoProfile -ExecutionPolicy Bypass -Command "irm ${PS1_URL} | iex"
+}
+
+darwin_arch() {
+  _arch=$(uname -m 2>/dev/null || echo unknown)
   case ${_arch} in
-    x86_64|amd64) ;;
+    arm64|aarch64)
+      printf '%s\n' aarch64
+      ;;
+    x86_64|amd64)
+      if have_cmd sysctl && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then
+        printf '%s\n' aarch64
+      else
+        printf '%s\n' x86_64
+      fi
+      ;;
     *)
-      die "unsupported architecture '${_arch}'. Official Linux packages are currently published for x86_64-linux-musl only. See ${HTML_RELEASES}"
+      printf '%s\n' "${_arch}"
       ;;
   esac
+}
+
+detect_platform() {
+  PLATFORM=""
+  ARCHIVE_SUFFIX=""
+  _os=$(uname -s 2>/dev/null || echo unknown)
+  case ${_os} in
+    Linux)
+      PLATFORM=linux
+      _arch=$(uname -m 2>/dev/null || echo unknown)
+      case ${_arch} in
+        x86_64|amd64)
+          ARCHIVE_SUFFIX="x86_64-linux-musl.tar.gz"
+          ;;
+        *)
+          die "unsupported architecture '${_arch}'. Official Linux packages are currently published for x86_64-linux-musl only. See ${HTML_RELEASES}"
+          ;;
+      esac
+      ;;
+    Darwin)
+      PLATFORM=darwin
+      _arch=$(darwin_arch)
+      case ${_arch} in
+        aarch64)
+          ARCHIVE_SUFFIX="aarch64-apple-darwin.tar.gz"
+          ;;
+        *)
+          die "unsupported architecture '${_arch}'. Official macOS packages are published for Apple Silicon (aarch64-apple-darwin). See ${HTML_RELEASES}"
+          ;;
+      esac
+      ;;
+    *)
+      die "unsupported OS '${_os}'. This installer supports Linux x86_64, macOS Apple Silicon, and Windows Git Bash. Download other platforms from ${HTML_RELEASES}"
+      ;;
+  esac
+}
+
+clear_macos_quarantine() {
+  _path=$1
+  if [ "${PLATFORM}" = darwin ] && have_cmd xattr; then
+    xattr -d com.apple.quarantine "${_path}" >/dev/null 2>&1 || true
+  fi
 }
 
 sha256_file() {
@@ -302,13 +385,25 @@ download_and_verify() {
   _archive_path="${WORKDIR}/${ARCHIVE_NAME}"
   _sums_path="${WORKDIR}/${SUMS_NAME}"
 
-  info "Downloading ${ARCHIVE_NAME}"
-  http_get_file "${_archive_url}" "${_archive_path}" || die "failed to download ${_archive_url}"
   info "Downloading ${SUMS_NAME}"
   http_get_file "${_sums_url}" "${_sums_path}" || die "failed to download ${_sums_url}"
 
   _expected=$(lookup_checksum "${ARCHIVE_NAME}" "${_sums_path}")
-  [ -n "${_expected}" ] || die "checksum for ${ARCHIVE_NAME} not found in ${SUMS_NAME}"
+  if [ -z "${_expected}" ]; then
+    if [ "${PLATFORM}" = darwin ]; then
+      die "macOS archive ${ARCHIVE_NAME} is not in release ${TAG} yet. Apple Silicon packages are published as encollab-${COMPONENT}-<tag>-aarch64-apple-darwin.tar.gz after a tagged release that includes them. See ${HTML_RELEASES}"
+    fi
+    die "checksum for ${ARCHIVE_NAME} not found in ${SUMS_NAME}"
+  fi
+
+  info "Downloading ${ARCHIVE_NAME}"
+  if ! http_get_file "${_archive_url}" "${_archive_path}"; then
+    if [ "${PLATFORM}" = darwin ]; then
+      die "macOS archive ${ARCHIVE_NAME} is not in release ${TAG} yet. Apple Silicon packages are published as encollab-${COMPONENT}-<tag>-aarch64-apple-darwin.tar.gz after a tagged release that includes them. See ${HTML_RELEASES}"
+    fi
+    die "failed to download ${_archive_url}"
+  fi
+
   _actual=$(sha256_file "${_archive_path}")
   if [ "${_actual}" != "${_expected}" ]; then
     die "SHA-256 mismatch for ${ARCHIVE_NAME}: expected ${_expected}, got ${_actual}"
@@ -324,6 +419,7 @@ download_and_verify() {
     die "archive ${ARCHIVE_NAME} did not contain ${BIN_NAME}"
   fi
   chmod 0755 "${BIN_SRC}"
+  clear_macos_quarantine "${BIN_SRC}"
 }
 
 as_root() {
@@ -362,10 +458,15 @@ ensure_user_prefix() {
 install_user_mode() {
   ensure_user_prefix
   _bindir="${USER_PREFIX}/bin"
-  _datadir="${HOME}/.local/share/encollab/server"
+  if [ "${PLATFORM}" = darwin ]; then
+    _datadir="${HOME}/Library/Application Support/encollab-server"
+  else
+    _datadir="${HOME}/.local/share/encollab/server"
+  fi
   mkdir -p "${_bindir}" "${_datadir}"
   cp "${BIN_SRC}" "${_bindir}/${BIN_NAME}"
   chmod 0755 "${_bindir}/${BIN_NAME}"
+  clear_macos_quarantine "${_bindir}/${BIN_NAME}"
   info ""
   info "Installed ${BIN_NAME} ${TAG} to ${_bindir}/${BIN_NAME}"
   case ":${PATH}:" in
@@ -378,12 +479,12 @@ install_user_mode() {
   info ""
   info "Run the server as this user:"
   info "  ${_bindir}/${BIN_NAME} serve \\"
-  info "    --data-dir ${_datadir} \\"
+  info "    --data-dir \"${_datadir}\" \\"
   info "    --bind ${BIND_ADDR} \\"
   info "    --dns-names ${DNS_NAMES}"
   info ""
   info "Then create the Owner invite:"
-  info "  ${_bindir}/${BIN_NAME} admin --data-dir ${_datadir} invite-create --role owner --uses 1"
+  info "  ${_bindir}/${BIN_NAME} admin --data-dir \"${_datadir}\" invite-create --role owner --uses 1"
 }
 
 write_unit_file() {
@@ -531,6 +632,18 @@ install_system_mode() {
 }
 
 choose_install_mode() {
+  if [ "${PLATFORM}" = darwin ]; then
+    if [ -n "${ENCOLLAB_SYSTEM_INSTALL:-}" ]; then
+      case ${ENCOLLAB_SYSTEM_INSTALL} in
+        y|Y|yes|YES|Yes|1|true|TRUE)
+          info "systemd system install is Linux-only. Installing encollab-server for the current macOS user."
+          ;;
+      esac
+    fi
+    SYSTEM_INSTALL=0
+    return 0
+  fi
+
   _want=""
   if [ -n "${ENCOLLAB_SYSTEM_INSTALL:-}" ]; then
     _want=${ENCOLLAB_SYSTEM_INSTALL}
@@ -570,6 +683,9 @@ Usage:
   curl -fsSL https://encollab.cc/s | sh
   wget -qO- https://encollab.cc/s | sh
 
+Linux x86_64 and macOS Apple Silicon use this script.
+Windows Git Bash hands off to: irm https://encollab.cc/s.ps1 | iex
+
 Environment:
   ENCOLLAB_VERSION         Pin a stable release tag (vX.Y or vX.Y.Z)
   ENCOLLAB_SYSTEM_INSTALL  yes/no
@@ -586,6 +702,11 @@ main() {
       exit 0
       ;;
   esac
+
+  if is_windows_posix; then
+    handoff_windows_powershell
+    exit 0
+  fi
 
   trap cleanup EXIT
   WORKDIR=$(mktemp -d 2>/dev/null || true)
