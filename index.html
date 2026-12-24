@@ -219,10 +219,26 @@
       <div class="wrap">
         <div class="section-head">
           <h2>Deploy from GitHub Releases</h2>
-          <p>Download the archive for your platform, then verify with <code>SHA256SUMS.txt</code> if you want. Official packages currently target Linux x64 static musl and Windows x64. Release builds embed the Web UI in the client binary.</p>
+          <p>Install with the official <code>curl | sh</code> scripts, or download the archive for your platform and verify with <code>SHA256SUMS.txt</code>. Official packages currently target Linux x64 static musl and Windows x64. Release builds embed the Web UI in the client binary.</p>
         </div>
 
         <details class="panel" open>
+          <summary>Linux — curl | sh install</summary>
+          <div class="panel-body">
+            <p class="note">These scripts fetch the latest stable <code>vX.Y</code> or <code>vX.Y.Z</code> release from GitHub, verify the matching <code>SHA256SUMS-client.txt</code> or <code>SHA256SUMS-server.txt</code>, and install the official musl binary. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-server">Copy</button></div>
+              <pre id="linux-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+            </div>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-client">Copy</button></div>
+              <pre id="linux-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
+            </div>
+            <p class="note">The server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. The client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. Archives remain available on <a href="https://github.com/encrypted-collaboration/encollab/releases">GitHub Releases</a>.</p>
+          </div>
+        </details>
+
+        <details class="panel">
           <summary>Linux x64 — server and client</summary>
           <div class="panel-body">
             <p class="note">The server archive includes <code>install-server.sh</code>. Replace the hostname with your real DNS name. Open TCP 8443, or 443 if you bind there.</p>
@@ -349,7 +365,7 @@ docker run -d --name encollab-client \
         <div class="cta">
           <div>
             <h2>Download official binaries</h2>
-            <p>Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. Source, issues, and documentation live in the main repository.</p>
+            <p>On Linux, install with <code>curl -fsSL https://encollab.cc/c | sh</code> or <code>curl -fsSL https://encollab.cc/s | sh</code>. Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. Source, issues, and documentation live in the main repository.</p>
           </div>
           <div class="btn-row">
             <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>

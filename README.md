@@ -6,6 +6,15 @@ Every Download / Get Releases button points at:
 
 https://github.com/encrypted-collaboration/encollab/releases
 
+Linux users can also install the latest stable release with:
+
+```bash
+curl -fsSL https://encollab.cc/c | sh   # client
+curl -fsSL https://encollab.cc/s | sh   # server
+```
+
+Those URLs are the extensionless files `c` and `s` in this repository. Each script accepts only release tags matching `vX.Y` or `vX.Y.Z`, verifies `SHA256SUMS-client.txt` or `SHA256SUMS-server.txt`, and ignores drafts, prereleases, and suffixed tags such as `v1.2.3-dev`. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
+
 `download/index.html` and `releases.html` redirect visitors to that same Releases page.
 
 ## Deploy
@@ -37,5 +46,7 @@ Then visit `http://127.0.0.1:8000/`.
 | `favicon.svg` | Site icon |
 | `download/index.html` | Redirect to GitHub Releases |
 | `releases.html` | Redirect to GitHub Releases |
+| `c` | POSIX client installer served at `/c` |
+| `s` | POSIX server installer served at `/s` |
 
 Product claims on the site are taken from the public encollab repository: README, QUICKSTART, Cargo.toml, crates, web UI, deploy scripts, Dockerfiles, and the release workflow.
