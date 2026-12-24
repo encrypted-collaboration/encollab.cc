@@ -14,6 +14,40 @@
     });
   }
 
+  function detectOs() {
+    var ua = navigator.userAgent || "";
+    if (/Windows/i.test(ua)) return "windows";
+    return "linux";
+  }
+
+  function applyOs(os) {
+    document.querySelectorAll("[data-os-install]").forEach(function (block) {
+      block.setAttribute("data-os", os);
+      var current = block.querySelector("[data-os-current]");
+      var reveal = block.querySelector("[data-os-reveal]");
+      if (current) current.textContent = os === "windows" ? "Windows" : "Linux";
+      if (reveal) reveal.textContent = os === "windows" ? "Show Linux install" : "Show Windows install";
+      block.querySelectorAll("[data-linux][data-windows]").forEach(function (node) {
+        node.textContent = node.getAttribute(os === "windows" ? "data-windows" : "data-linux");
+      });
+    });
+    document.querySelectorAll("[data-os-note]").forEach(function (note) {
+      var text = note.getAttribute(os === "windows" ? "data-windows" : "data-linux");
+      if (text) note.textContent = text;
+    });
+  }
+
+  var detectedOs = detectOs();
+  var shownOs = detectedOs;
+  applyOs(shownOs);
+
+  document.querySelectorAll("[data-os-reveal]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      shownOs = shownOs === "windows" ? "linux" : "windows";
+      applyOs(shownOs);
+    });
+  });
+
   document.querySelectorAll("[data-copy]").forEach(function (button) {
     button.addEventListener("click", function () {
       var target = document.getElementById(button.getAttribute("data-copy"));
