@@ -142,6 +142,24 @@ code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "
 .btn-ghost:hover { background: rgba(255,255,255,0.04); color: #fff; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
+.install-stack {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.install-stack-wide { margin-bottom: 12px; }
+.install-cmd { display: grid; gap: 6px; }
+.install-label {
+  color: var(--accent-hi);
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.install-cmd .codeblock { margin-top: 0; min-width: 0; }
+.cta > div { min-width: 0; }
+.cta .install-stack { margin-top: 14px; }
+
 .hero { padding: 72px 0 40px; }
 .hero-grid {
   display: grid;
@@ -338,7 +356,7 @@ details.panel[open] summary { border-bottom: 1px solid var(--border); }
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  align-items: center;
+  align-items: start;
 }
 .cta p { color: var(--muted); margin: 8px 0 0; }
 
@@ -376,6 +394,7 @@ details.panel[open] summary { border-bottom: 1px solid var(--border); }
 
 @media (max-width: 960px) {
   .hero-grid, .grid-3, .grid-4, .split, .cta { grid-template-columns: 1fr; }
+  .cta { align-items: stretch; }
   .grid-2 { grid-template-columns: 1fr 1fr; }
   .cta { display: grid; }
 }
@@ -398,6 +417,8 @@ details.panel[open] summary { border-bottom: 1px solid var(--border); }
   .nav.is-open { display: flex; }
   .nav .btn { margin: 6px 0 0; }
   .hero { padding-top: 40px; }
+  .cta { padding: 22px; }
+  .install-cmd .codeblock pre { font-size: 12px; }
   .grid-2 { grid-template-columns: 1fr; }
   .section { padding: 48px 0; }
   h1 { font-size: 2.15rem; }

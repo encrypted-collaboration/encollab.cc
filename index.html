@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>encollab — Self-hosted post-quantum E2EE collaboration</title>
-  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Download official binaries from GitHub Releases.">
+  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Install the Linux client or server with curl | sh.">
   <meta name="theme-color" content="#070b10">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -26,7 +26,7 @@
         <a href="#architecture">Architecture</a>
         <a href="#quickstart">Quickstart</a>
         <a href="https://github.com/encrypted-collaboration/encollab">GitHub</a>
-        <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Download</a>
+        <a class="btn btn-primary" href="#quickstart">Install</a>
       </nav>
     </div>
   </header>
@@ -38,8 +38,24 @@
           <div class="eyebrow">Self-hosted · Zero-knowledge · PQ-hybrid E2EE</div>
           <h1>Encrypted collaboration.</h1>
           <p class="lede">encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. It ships as two standalone Rust binaries: an untrusted server, and a local client that keeps keys, decrypts content, and serves the Web UI on your machine.</p>
+          <div class="install-stack" aria-label="Linux curl install commands">
+            <div class="install-cmd">
+              <div class="install-label">Client install</div>
+              <div class="codeblock">
+                <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="hero-curl-client">Copy</button></div>
+                <pre id="hero-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
+              </div>
+            </div>
+            <div class="install-cmd">
+              <div class="install-label">Server install</div>
+              <div class="codeblock">
+                <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="hero-curl-server">Copy</button></div>
+                <pre id="hero-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+              </div>
+            </div>
+          </div>
           <div class="btn-row">
-            <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
+            <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
             <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab">View source on GitHub</a>
           </div>
           <div class="hero-meta">
@@ -218,25 +234,32 @@
     <section class="section" id="quickstart">
       <div class="wrap">
         <div class="section-head">
-          <h2>Deploy from GitHub Releases</h2>
-          <p>Install with the official <code>curl | sh</code> scripts, or download the archive for your platform and verify with <code>SHA256SUMS.txt</code>. Official packages currently target Linux x64 static musl and Windows x64. Release builds embed the Web UI in the client binary.</p>
+          <h2>Install with curl | sh</h2>
+          <p>On Linux, start with the official client or server installer. Each script fetches the latest stable <code>vX.Y</code> or <code>vX.Y.Z</code> release, verifies the matching SHA-256 checksums, and installs the musl binary. Manual archive downloads are listed after the one-line commands.</p>
         </div>
 
-        <details class="panel" open>
-          <summary>Linux — curl | sh install</summary>
-          <div class="panel-body">
-            <p class="note">These scripts fetch the latest stable <code>vX.Y</code> or <code>vX.Y.Z</code> release from GitHub, verify the matching <code>SHA256SUMS-client.txt</code> or <code>SHA256SUMS-server.txt</code>, and install the official musl binary. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
-            <div class="codeblock">
-              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-server">Copy</button></div>
-              <pre id="linux-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
-            </div>
+        <div class="install-stack install-stack-wide">
+          <div class="install-cmd">
+            <div class="install-label">Client install</div>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-client">Copy</button></div>
               <pre id="linux-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
             </div>
-            <p class="note">The server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. The client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. Archives remain available on <a href="https://github.com/encrypted-collaboration/encollab/releases">GitHub Releases</a>.</p>
           </div>
-        </details>
+          <div class="install-cmd">
+            <div class="install-label">Server install</div>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-curl-server">Copy</button></div>
+              <pre id="linux-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+            </div>
+          </div>
+        </div>
+        <p class="note">The client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
+
+        <div class="section-head" style="margin-top:36px">
+          <h2>Manual release download</h2>
+          <p>Download the archive for your platform from <a href="https://github.com/encrypted-collaboration/encollab/releases">GitHub Releases</a>, then verify with <code>SHA256SUMS.txt</code> if you want. Official packages currently target Linux x64 static musl and Windows x64. Release builds embed the Web UI in the client binary.</p>
+        </div>
 
         <details class="panel">
           <summary>Linux x64 — server and client</summary>
@@ -364,11 +387,27 @@ docker run -d --name encollab-client \
       <div class="wrap">
         <div class="cta">
           <div>
-            <h2>Download official binaries</h2>
-            <p>On Linux, install with <code>curl -fsSL https://encollab.cc/c | sh</code> or <code>curl -fsSL https://encollab.cc/s | sh</code>. Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. Source, issues, and documentation live in the main repository.</p>
+            <h2>Install encollab</h2>
+            <div class="install-stack">
+              <div class="install-cmd">
+                <div class="install-label">Client install</div>
+                <div class="codeblock">
+                  <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="cta-curl-client">Copy</button></div>
+                  <pre id="cta-curl-client">curl -fsSL https://encollab.cc/c | sh</pre>
+                </div>
+              </div>
+              <div class="install-cmd">
+                <div class="install-label">Server install</div>
+                <div class="codeblock">
+                  <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="cta-curl-server">Copy</button></div>
+                  <pre id="cta-curl-server">curl -fsSL https://encollab.cc/s | sh</pre>
+                </div>
+              </div>
+            </div>
+            <p>Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. Source, issues, and documentation live in the main repository.</p>
           </div>
           <div class="btn-row">
-            <a class="btn btn-primary" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
+            <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
             <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab">View repository</a>
           </div>
         </div>
