@@ -157,6 +157,23 @@ code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "
   text-transform: uppercase;
 }
 .install-cmd .codeblock { margin-top: 0; min-width: 0; }
+.codeblock-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 0;
+}
+.codeblock-inline pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 4px 6px 14px;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+.codeblock-inline .copy-btn {
+  flex: none;
+  min-width: 4.4rem;
+}
 .install-os-bar {
   display: flex;
   align-items: center;
@@ -440,8 +457,11 @@ details.panel[open] summary { border-bottom: 1px solid var(--border); }
   .nav.is-open { display: flex; }
   .nav .btn { margin: 6px 0 0; }
   .hero { padding-top: 40px; }
-  .cta { padding: 22px; }
-  .install-cmd .codeblock pre { font-size: 12px; }
+  .cta { padding: 12px; }
+  .install-cmd .codeblock pre { font-size: 11.5px; }
+  .codeblock-inline { gap: 4px; padding: 6px 6px 6px 0; }
+  .codeblock-inline pre { padding: 4px 0 4px 10px; }
+  .codeblock-inline .copy-btn { min-width: 3.5rem; padding: 4px 6px; }
   .grid-2 { grid-template-columns: 1fr; }
   .section { padding: 48px 0; }
   h1 { font-size: 2.15rem; }
