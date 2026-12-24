@@ -2,16 +2,16 @@
 
 Standalone marketing and download site for [encollab](https://github.com/encrypted-collaboration/encollab). It is plain HTML, CSS, and a small amount of vanilla JavaScript. There is no build step and no runtime backend.
 
-Every Download / Get Releases button points at:
-
-https://github.com/encrypted-collaboration/encollab/releases
-
-Linux users can also install the latest stable release with:
+The site first features the Linux `curl | sh` installers:
 
 ```bash
-curl -fsSL https://encollab.cc/c | sh   # client
-curl -fsSL https://encollab.cc/s | sh   # server
+curl -fsSL https://encollab.cc/c | sh   # client install
+curl -fsSL https://encollab.cc/s | sh   # server install
 ```
+
+Manual archive downloads remain available later on the page and at:
+
+https://github.com/encrypted-collaboration/encollab/releases
 
 Those URLs are the extensionless files `c` and `s` in this repository. Each script accepts only release tags matching `vX.Y` or `vX.Y.Z`, verifies `SHA256SUMS-client.txt` or `SHA256SUMS-server.txt`, and ignores drafts, prereleases, and suffixed tags such as `v1.2.3-dev`. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
 
