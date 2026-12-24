@@ -2,9 +2,9 @@
 
 Standalone marketing and download site for [encollab](https://github.com/encrypted-collaboration/encollab). It is plain HTML, CSS, and a small amount of vanilla JavaScript. There is no build step and no runtime backend.
 
-The site first features a one-line installer for the visitor’s OS, detected with `navigator.userAgent`. The other platform can be revealed with a click.
+The site first features a one-line installer for the visitor’s OS, detected with `navigator.userAgent`. Linux and macOS share the POSIX `curl | sh` commands. Windows uses PowerShell. The other command set can be revealed with a click.
 
-Linux:
+Linux and macOS:
 
 ```bash
 curl -fsSL https://encollab.cc/c | sh   # client install
@@ -18,11 +18,13 @@ irm https://encollab.cc/c.ps1 | iex   # client install
 irm https://encollab.cc/s.ps1 | iex   # server install
 ```
 
+On Windows Git Bash, the same `curl | sh` commands detect that environment and hand off to the PowerShell installers.
+
 Manual archive downloads remain available later on the page and at:
 
 https://github.com/encrypted-collaboration/encollab/releases
 
-The Linux installers are the extensionless files `c` and `s`. The Windows installers are `c.ps1` and `s.ps1`. Each script accepts only release tags matching `vX.Y` or `vX.Y.Z`, verifies `SHA256SUMS-client.txt` or `SHA256SUMS-server.txt`, and ignores drafts, prereleases, and suffixed tags such as `v1.2.3-dev`. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
+The POSIX installers are the extensionless files `c` and `s`. They install Linux x86_64 musl archives, and macOS Apple Silicon archives named `encollab-client-<tag>-aarch64-apple-darwin.tar.gz` or `encollab-server-<tag>-aarch64-apple-darwin.tar.gz` when those files are in the release. If a macOS archive is not published yet, the script exits with a message that points at GitHub Releases. The Windows installers are `c.ps1` and `s.ps1`. Each script accepts only release tags matching `vX.Y` or `vX.Y.Z`, verifies `SHA256SUMS-client.txt` or `SHA256SUMS-server.txt`, and ignores drafts, prereleases, and suffixed tags such as `v1.2.3-dev`. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
 
 `download/index.html` and `releases.html` redirect visitors to that same Releases page.
 
@@ -55,8 +57,8 @@ Then visit `http://127.0.0.1:8000/`.
 | `favicon.svg` | Site icon |
 | `download/index.html` | Redirect to GitHub Releases |
 | `releases.html` | Redirect to GitHub Releases |
-| `c` | POSIX client installer served at `/c` |
-| `s` | POSIX server installer served at `/s` |
+| `c` | POSIX client installer served at `/c` (Linux, macOS, Git Bash handoff) |
+| `s` | POSIX server installer served at `/s` (Linux, macOS, Git Bash handoff) |
 | `c.ps1` | PowerShell client installer served at `/c.ps1` |
 | `s.ps1` | PowerShell server installer served at `/s.ps1` |
 

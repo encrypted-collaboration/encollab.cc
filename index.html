@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>encollab — Self-hosted post-quantum E2EE collaboration</title>
-  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Install the client or server with a one-line command for Linux or Windows.">
+  <meta name="description" content="encollab is a self-hosted, zero-knowledge, post-quantum hybrid end-to-end encrypted collaboration platform. Install the client or server with a one-line command for Linux, macOS, or Windows.">
   <meta name="theme-color" content="#070b10">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -64,6 +64,7 @@
           </div>
           <div class="hero-meta">
             <span class="chip">Linux x64 static musl</span>
+            <span class="chip">macOS ARM64</span>
             <span class="chip">Windows x64 MSVC</span>
             <span class="chip">SHA256SUMS.txt</span>
           </div>
@@ -262,11 +263,11 @@
             </div>
           </div>
         </div>
-        <p class="note" data-os-note data-linux="The Linux client script installs encollab-client for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install encollab-server as a systemd service with root privileges. Pin a release with ENCOLLAB_VERSION=v0.1.0." data-windows="The Windows client script installs encollab-client.exe for the current user and can register a logon scheduled task. The Windows server script can register a startup scheduled task when PowerShell is run as Administrator. Pin a release with ENCOLLAB_VERSION=v0.1.0.">The Linux client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
+        <p class="note" data-os-note data-linux="The Linux client script installs encollab-client for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install encollab-server as a systemd service with root privileges. Pin a release with ENCOLLAB_VERSION=v0.1.0." data-macos="The macOS client script installs encollab-client for the current user under ~/.local/bin and stores data in ~/Library/Application Support/encollab. The macOS server script installs a user binary and prints the serve command. Apple Silicon archives appear after a tagged release that includes them. Windows Git Bash hands the same curl | sh commands off to the PowerShell installers. Pin a release with ENCOLLAB_VERSION=v0.1.0." data-windows="The Windows client script installs encollab-client.exe for the current user and can register a logon scheduled task. The Windows server script can register a startup scheduled task when PowerShell is run as Administrator. Git Bash can run the Linux-style curl | sh commands; they hand off to these PowerShell installers. Pin a release with ENCOLLAB_VERSION=v0.1.0.">The Linux client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
 
         <div class="section-head" style="margin-top:36px">
           <h2>Manual release download</h2>
-          <p>Download the archive for your platform from <a href="https://github.com/encrypted-collaboration/encollab/releases">GitHub Releases</a>, then verify with <code>SHA256SUMS.txt</code> if you want. Official packages currently target Linux x64 static musl and Windows x64. Release builds embed the Web UI in the client binary.</p>
+          <p>Download the archive for your platform from <a href="https://github.com/encrypted-collaboration/encollab/releases">GitHub Releases</a>, then verify with <code>SHA256SUMS.txt</code> if you want. Official packages currently target Linux x64 static musl and Windows x64. macOS Apple Silicon archives use the <code>aarch64-apple-darwin</code> name and appear after a tagged release that includes them. Release builds embed the Web UI in the client binary.</p>
         </div>
 
         <details class="panel">
@@ -290,6 +291,36 @@ encollab-client serve \
   --server-url https://your.server.example:8443</pre>
             </div>
             <p class="note">Open <code>http://127.0.0.1:8080</code>, register with the invite code, and save the 24-word Backup Paper Key. A local passphrase is optional on a trusted, disk-encrypted device.</p>
+          </div>
+        </details>
+
+        <details class="panel">
+          <summary>macOS ARM64 (Apple Silicon)</summary>
+          <div class="panel-body">
+            <p class="note">These archives are published as <code>encollab-client-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> and <code>encollab-server-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> once a tagged release includes the macOS ARM build. Until then, the curl installers fail with a message that the archive is not in the current release yet.</p>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="mac-server">Copy</button></div>
+              <pre id="mac-server">tar -xzf encollab-server-&lt;version&gt;-aarch64-apple-darwin.tar.gz
+xattr -d com.apple.quarantine encollab-server 2&gt;/dev/null || true
+chmod +x encollab-server
+./encollab-server serve \
+  --data-dir "$HOME/Library/Application Support/encollab-server" \
+  --bind 0.0.0.0:8443 \
+  --dns-names your.server.example,localhost,127.0.0.1
+./encollab-server admin \
+  --data-dir "$HOME/Library/Application Support/encollab-server" \
+  invite-create --role owner --uses 1</pre>
+            </div>
+            <div class="codeblock">
+              <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="mac-client">Copy</button></div>
+              <pre id="mac-client">tar -xzf encollab-client-&lt;version&gt;-aarch64-apple-darwin.tar.gz
+xattr -d com.apple.quarantine encollab-client 2&gt;/dev/null || true
+chmod +x encollab-client
+./encollab-client serve \
+  --data-dir "$HOME/Library/Application Support/encollab" \
+  --bind 127.0.0.1:8080 \
+  --server-url https://your.server.example:8443</pre>
+            </div>
           </div>
         </details>
 
@@ -416,7 +447,7 @@ docker run -d --name encollab-client \
                 </div>
               </div>
             </div>
-            <p>Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. Source, issues, and documentation live in the main repository.</p>
+            <p>Linux and Windows archives, plus SHA256SUMS.txt, are published on the GitHub Releases page. macOS Apple Silicon archives join that page after a tagged release that includes them. Source, issues, and documentation live in the main repository.</p>
           </div>
           <div class="btn-row">
             <a class="btn btn-ghost" href="https://github.com/encrypted-collaboration/encollab/releases">Get Releases</a>
