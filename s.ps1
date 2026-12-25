@@ -212,12 +212,14 @@ function Main {
     if (-not $bindAddr) { $bindAddr = '0.0.0.0:8443' }
 
     $wantSystem = Get-SystemInstallChoice
+    $hive = "HKCU"
     if ($wantSystem -in @('y', 'yes', '1', 'true')) {
       if (-not (Test-Administrator)) {
         Write-Info 'Administrator privileges are required for the startup scheduled task.'
         Write-Info 'Falling back to a current-user install. Re-run PowerShell as Administrator to register the task.'
         $wantSystem = 'no'
       }
+      $hive = "HKLM"
     }
 
     if ($wantSystem -in @('y', 'yes', '1', 'true')) {
@@ -262,6 +264,13 @@ function Main {
     }
   } finally {
     Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
+
+    $uninstallString = "PowerShell.exe -NoProfile -Command `"Unregister-ScheduledTask -TaskName 'encollab-server' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path '$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab' -Recurse -Force`""
+    New-Item -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Force
+    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "DisplayName" -Value "encollab encrypted collaboration server"
+    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "UninstallString" -Value $uninstallString
+    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoModify" -Value 1 -Type DWord
+    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoRepair" -Value 1 -Type DWord
   }
 }
 

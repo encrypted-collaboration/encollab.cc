@@ -262,6 +262,12 @@ function Main {
     if ($persist -eq 'none' -and $env:ENCOLLAB_START -eq 'yes') {
       Start-ClientNow $binPath $dataDir $serverUrl
     }
+    $uninstallString = "PowerShell.exe -NoProfile -Command `"Unregister-ScheduledTask -TaskName 'encollab-client' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient' -Recurse -Force`""
+    New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Force
+    Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Name "DisplayName" -Value "encollab encrypted collaboration client"
+    Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Name "UninstallString" -Value $uninstallString
+    Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Name "NoModify" -Value 1 -Type DWord
+    Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Name "NoRepair" -Value 1 -Type DWord
 
     Write-Info ''
     Write-Info 'Open http://127.0.0.1:8080 to register or unlock.'
