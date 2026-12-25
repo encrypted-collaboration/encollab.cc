@@ -265,7 +265,7 @@ function Main {
   } finally {
     Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
 
-    $uninstallString = "PowerShell.exe -NoProfile -Command `"Unregister-ScheduledTask -TaskName 'encollab-server' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path '$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab' -Recurse -Force`""
+    $uninstallString = "PowerShell.exe -NoProfile -Command `"Stop-Process -Name encollab-server -Force; Unregister-ScheduledTask -TaskName 'encollab-server' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path '$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab' -Recurse -Force`""
     New-Item -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Force
     Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "DisplayName" -Value "encollab encrypted collaboration server"
     Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "UninstallString" -Value $uninstallString

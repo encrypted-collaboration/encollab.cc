@@ -239,9 +239,6 @@ function Main {
 
     $persist = Get-PersistChoice
     $serverUrl = $env:ENCOLLAB_SERVER_URL
-    if ($persist -ne 'none' -and -not $serverUrl -and [Environment]::UserInteractive) {
-      $serverUrl = Read-Host 'Default server URL (optional, e.g. https://your.server.example:8443)'
-    }
 
     switch ($persist) {
       'task' {
@@ -262,7 +259,7 @@ function Main {
     if ($persist -eq 'none' -and $env:ENCOLLAB_START -eq 'yes') {
       Start-ClientNow $binPath $dataDir $serverUrl
     }
-    $uninstallString = "PowerShell.exe -NoProfile -Command `"Unregister-ScheduledTask -TaskName 'encollab-client' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient' -Recurse -Force`""
+    $uninstallString = "PowerShell.exe -NoProfile -Command `"Stop-Process -Name encollab-client -Force; Unregister-ScheduledTask -TaskName 'encollab-client' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient' -Recurse -Force`""
     New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Force
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Name "DisplayName" -Value "encollab encrypted collaboration client"
     Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollabclient" -Name "UninstallString" -Value $uninstallString
