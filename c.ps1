@@ -165,8 +165,8 @@ function Get-PersistChoice {
   Write-Info 'How should encollab-client stay running?'
   Write-Info '  1) Scheduled task at logon'
   Write-Info '  2) None / manual (install binary only)'
-  $choice = Read-Host 'Choose [1-2] (default 2)'
-  if (-not $choice) { $choice = '2' }
+  $choice = Read-Host 'Choose [1-2] (default 1)'
+  if (-not $choice) { $choice = '1' }
   switch ($choice) {
     '1' { return 'task' }
     'task' { return 'task' }
