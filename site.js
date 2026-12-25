@@ -32,7 +32,7 @@
       var current = block.querySelector("[data-os-current]");
       var reveal = block.querySelector("[data-os-reveal]");
       if (current) {
-        current.textContent = windows ? "Windows" : os === "macos" ? "macOS" : "Linux";
+        current.textContent = windows ? "Windows (run powershell and paste below command)" : os === "macos" ? "macOS" : "Linux";
       }
       if (reveal) {
         reveal.textContent = windows ? "Show Linux / macOS install" : "Show Windows install";
