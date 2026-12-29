@@ -69,21 +69,13 @@
           </div>
         </div>
         <aside class="hero-card" aria-label="How encollab is packaged">
-          <div class="flow">
-            <div class="flow-node">
-              <strong>encollab-client</strong>
-              <span>Local E2EE daemon, SQLite projection, yrs CRDT engine, browser Web UI, and Git Smart HTTP bridge on 127.0.0.1.</span>
-            </div>
-            <div class="flow-arrow">TLS 1.3 · X25519MLKEM768 · zero-PII mTLS</div>
-            <div class="flow-node">
-              <strong>encollab-server</strong>
-              <span>Untrusted event and blob store, RFC 9497 OPRF invite verifier, WebSocket relay, and append-only Merkle transparency log.</span>
-            </div>
-            <div class="flow-arrow">Ciphertext only</div>
-            <div class="flow-node">
-              <strong>Clients</strong>
-              <span>Verify signatures and team roles, then decrypt locally. Display names, files, chat, and Git metadata never leave in plaintext.</span>
-            </div>
+          <div class="slideshow">
+            <img src="show0.png" alt="">
+            <img src="show1.png" alt="">
+            <img src="show2.png" alt="">
+            <img src="show3.png" alt="">
+            <img src="show4.png" alt="">
+            <img src="show5.png" alt="">
           </div>
         </aside>
       </div>
@@ -99,27 +91,27 @@
           <article class="card">
             <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6h14v9H8l-3 3V6z"/></svg></div>
             <h3>Chat, threads, ephemeral rooms, calls</h3>
-            <p>Persistent team channels with FTS5 search, edits, deletes, pins, drag-and-drop or paste attachments, and calendar invite cards. Threaded replies stay off the main channel unless you also send them there. Ephemeral text is relayed in RAM over WebSockets. P2P WebRTC audio and video use SFrame key derivation and need localhost or HTTPS.</p>
+            <p>Persistent team channels with search, edits, deletes, pins, images, attachments, audio/video, calendar invite cards, and threaded replies. Or use direct messages or never-stored ephemeral conversations.</p>
           </article>
           <article class="card">
             <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h6v10H5zM13 7h6v6h-6zM13 15h6v2h-6z"/></svg></div>
             <h3>Task tracker</h3>
-            <p>Drag-and-drop Kanban with per-team columns, plus a filterable list view. Issue pages render Markdown, comments, tags, custom fields, and an activity log. Issues can link to other issues, Git commits, files, and calendar entries. Commit messages that mention an issue key auto-link; closing keywords on main or master move the issue to Done.</p>
+            <p>Drag-and-drop Kanban with per-team columns, plus a filterable list view. Issue pages render Markdown, comments, tags, custom fields, and an activity log. Issues can link to other issues, Git commits, files, and calendar entries. Git integration auto-links commits and PR's.</p>
           </article>
           <article class="card">
             <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></div>
             <h3>Personal and team calendars</h3>
-            <p>Month grid and a 24-hour week timeline merge personal and team calendars with per-calendar visibility. Events can recur daily, weekly, or monthly, carry RSVP tracking, and reference issues or pull requests with # links.</p>
+            <p>Month grid and a 24-hour week timeline merge personal and team calendars with per-calendar visibility. Events can recur daily, weekly, or monthly, carry RSVP tracking, and reference issues or pull requests with links.</p>
           </article>
           <article class="card">
             <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h7l2 2h7v10H4z"/></svg></div>
             <h3>Files and collaborative suite</h3>
-            <p>Encrypted uploads are chunked in 1 MiB blobs with a random file encryption key per file. Images, PDFs, and Markdown open inline. Collaborative editors cover .md, .rdoc rich text, .sheet spreadsheets with 71 functions and Bar, Line, Pie, and X-Y Scatter charts, and .deck slides with a fullscreen presenter.</p>
+            <p>Encrypted uploads use per-file keys. Images, PDFs, and Markdown open inline. Collaborative editors cover markdown, rich text, spreadsheets with charts, and slides with a fullscreen presenter.</p>
           </article>
           <article class="card">
             <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="7" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M8.6 8.6 10.6 15M15.4 8.6 13.4 15"/></svg></div>
             <h3>Encrypted Git hosting</h3>
-            <p>Standard git clone, push, and pull go through a local Smart HTTP bridge, so host Git must be on PATH. The UI browses branches, files, and commit history, and supports pull requests, review approvals, and bare merges. A downloadable pre-commit hook helps keep real email addresses out of commits.</p>
+            <p>Standard git clone, push, and pull go through a local Smart HTTP bridge, so host Git must be on PATH. The UI browses branches, files, and commit history, and supports pull requests, review approvals, and bare merges.</p>
           </article>
           <article class="card">
             <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 1 0-7l1-1a5 5 0 0 1 7 7l-1 1"/><path d="M14 11a5 5 0 0 1 0 7l-1 1a5 5 0 1 1-7-7l1-1"/></svg></div>
@@ -134,7 +126,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2>Zero-knowledge by construction</h2>
-          <p>Honest clients encrypt application content and metadata before upload. The server stores ciphertext, public identity material, and operational metadata needed to relay and retain events.</p>
+          <p>Clients encrypt application content and metadata before upload. The server stores ciphertext, public identity material, and operational metadata needed to relay and retain events.</p>
         </div>
         <div class="split">
           <article class="card see">
@@ -196,25 +188,24 @@
         </div>
       </div>
     </section>
-
     <section class="section" id="architecture">
       <div class="wrap">
         <div class="section-head">
-          <h2>Local state, untrusted relay</h2>
+          <h2>Components</h2>
           <p>Each client keeps <code>local.sqlite</code> as a deterministic materialized view of signed, epoch-encrypted events and content-addressed blobs fetched from the server.</p>
         </div>
         <div class="grid-3">
           <article class="card">
-            <h3>Offline-ready sync</h3>
-            <p>Concurrent edits converge with Hybrid Logical Clocks for scalar fields and yrs CRDTs for collaborative text. Authorized writers can upload signed snapshots so new joiners can fast-sync.</p>
+            <h3>encollab-client</h3>
+            <p>Local E2EE daemon, SQLite projection, yrs CRDT engine, browser Web UI, and Git Smart HTTP bridge on localhost.</p>
+          </article>
+          <article class="card">
+            <h3>encollab-server</h3>
+            <p>Untrusted event and blob store, RFC 9497 OPRF invite verifier, WebSocket relay, and append-only Merkle transparency log.</p>
           </article>
           <article class="card">
             <h3>Team membership</h3>
             <p>Roles include view_only, write, and admin. Newly added members receive live membership notifications and sync team history for files, calendar, issues, chat, and Git repositories.</p>
-          </article>
-          <article class="card">
-            <h3>Hardened server install</h3>
-            <p>The Linux installer places a static binary, creates unprivileged user encollab, and enables a systemd unit. Do not terminate TLS at a reverse proxy in front of encollab-server; it handles TLS 1.3 and mTLS directly.</p>
           </article>
         </div>
         <div class="table-wrap" style="margin-top:18px">
@@ -262,7 +253,7 @@
             </div>
           </div>
         </div>
-        <p class="note" data-os-note data-linux="The Linux client script installs encollab-client for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install encollab-server as a systemd service with root privileges. Pin a release with ENCOLLAB_VERSION=v0.1.0." data-macos="The macOS client script installs encollab-client for the current user under ~/.local/bin and stores data in ~/Library/Application Support/encollab. The macOS server script installs a user binary and prints the serve command. Apple Silicon archives appear after a tagged release that includes them. Windows Git Bash hands the same curl | sh commands off to the PowerShell installers. Pin a release with ENCOLLAB_VERSION=v0.1.0." data-windows="The Windows client script installs encollab-client.exe for the current user and can register a logon scheduled task. The Windows server script can register a startup scheduled task when PowerShell is run as Administrator. Git Bash can run the Linux-style curl | sh commands; they hand off to these PowerShell installers. Pin a release with ENCOLLAB_VERSION=v0.1.0.">The Linux client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges. Pin a release with <code>ENCOLLAB_VERSION=v0.1.0</code>.</p>
+        <p class="note" data-os-note data-linux="The Linux client script installs encollab-client for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install encollab-server as a systemd service with root privileges. " data-macos="The macOS client script installs encollab-client for the current user under ~/.local/bin and stores data in ~/Library/Application Support/encollab. The macOS server script installs a user binary and prints the serve command. Apple Silicon archives appear after a tagged release that includes them. Windows Git Bash hands the same curl | sh commands off to the PowerShell installers." data-windows="The Windows client script installs encollab-client.exe for the current user and can register a logon scheduled task. The Windows server script can register a startup scheduled task when PowerShell is run as Administrator. Git Bash can run the Linux-style curl | sh commands; they hand off to these PowerShell installers.">The Linux client script installs <code>encollab-client</code> for the current user and asks whether to keep it running with a user systemd service, crontab, or shell RC file. The Linux server script asks whether to install <code>encollab-server</code> as a systemd service with root privileges.</p>
 
         <div class="section-head" style="margin-top:36px">
           <h2>Manual release download</h2>
@@ -400,7 +391,7 @@ docker run -d --name encollab-client \
             <div class="step-num">1</div>
             <div>
               <h3>Start the server and create an Owner invite</h3>
-              <p class="note">On first run the server generates its OPRF secret, internal certificate authority, and TLS certificate in the data directory. Include every hostname or IP clients will use in <code>--dns-names</code>.</p>
+              <p class="note">On first run the server generates its OPRF secret, internal certificate authority, and TLS certificate in the data directory. <strong>Generate the invite code for the owner account with <code>encollab-server admin --data-dir ./data/server invite-create --role owner --uses 1</code></strong>.</p>
             </div>
           </div>
           <div class="step">

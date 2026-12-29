@@ -480,3 +480,27 @@ details.panel[open] summary { border-bottom: 1px solid var(--border); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+.slideshow { position: relative; }
+
+.slideshow img {
+  opacity: 0;
+  animation: fade 36s linear infinite; /* 6s × 6 slides */
+  position: absolute; top: 0; left: 0;
+}
+/* First image stays in flow so container gets height */
+.slideshow img:first-child { position: relative; }
+
+.slideshow img:nth-child(1) { animation-delay: 0s; }
+.slideshow img:nth-child(2) { animation-delay: 6s; }
+.slideshow img:nth-child(3) { animation-delay: 12s; }
+.slideshow img:nth-child(4) { animation-delay: 18s; }
+.slideshow img:nth-child(5) { animation-delay: 24s; }
+.slideshow img:nth-child(6) { animation-delay: 30s; }
+
+@keyframes fade {
+  0%     { opacity: 0; }
+  6%    { opacity: 1; }  /* faded in */
+  14%    { opacity: 1; }  /* hold visible */
+  20%    { opacity: 0; }  /* faded out */
+  100%   { opacity: 0; }
+}   
