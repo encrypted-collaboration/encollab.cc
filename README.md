@@ -65,3 +65,29 @@ Then visit `http://127.0.0.1:8000/`.
 | `s.ps1` | PowerShell server installer served at `/s.ps1` |
 
 Product claims on the site are taken from the public encollab repository: README, QUICKSTART, Cargo.toml, crates, web UI, deploy scripts, Dockerfiles, and the release workflow.
+
+## Signed daily updates
+
+The [Rust updater](https://github.com/encrypted-collaboration/updater) is opt-in. Set `ENCOLLAB_UPDATER_SHA256` to the trusted lowercase SHA-256 of the platform's raw updater executable before running a managed installer. Obtain the digest independently from the release operator. The installers check that digest before running the bootstrap executable. Keep the variable unset until a keyed updater release and signed manifest are available.
+
+```sh
+export ENCOLLAB_UPDATER_SHA256='<trusted Linux digest>'
+curl -fsSL https://encollab.cc/c | ENCOLLAB_PERSIST=systemd sh
+# Or for the server
+curl -fsSL https://encollab.cc/s | ENCOLLAB_SYSTEM_INSTALL=yes sh
+```
+
+```powershell
+$env:ENCOLLAB_UPDATER_SHA256 = '<trusted Windows digest>'
+$env:ENCOLLAB_PERSIST = 'task'
+irm https://encollab.cc/c.ps1 | iex
+# Or from an administrator shell for the server
+$env:ENCOLLAB_SYSTEM_INSTALL = 'yes'
+irm https://encollab.cc/s.ps1 | iex
+```
+
+The latest updater release must contain `encollab-updater-x86_64-linux-musl` and `encollab-updater-x86_64-windows.exe`. Publish the offline signer's output unchanged as `/up`. Never upload signing state. The initial app installation still uses the existing GitHub release checksum process.
+
+Each managed product gets a separate stable-channel config and self-update entry. Linux uses encollab-client-update.timer under the user manager or encollab-server-update.timer under the system manager. Files live in ~/.local/share/encollab-client-update or /var/lib/encollab-server-update. Windows uses daily tasks encollab-client-update under the current user and encollab-server-update under SYSTEM, with directories of the same names under LocalAppData and Program Files respectively. Protect these directories and preserve config.toml.state. Existing configs are retained. Review the binary path after changing installation prefixes.
+
+macOS, manual startup modes and installs with ENCOLLAB_VERSION set do not create update schedules. To pin an already managed install, first disable its existing timer or task. On Linux use `systemctl --user disable --now encollab-client-update.timer` or `sudo systemctl disable --now encollab-server-update.timer`. On Windows use Disable-ScheduledTask with the corresponding task name.

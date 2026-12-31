@@ -2,6 +2,7 @@
 #   irm https://encollab.cc/s.ps1 | iex
 #
 # Environment:
+#   ENCOLLAB_UPDATER_SHA256  Trusted updater digest to enable daily task updates
 #   ENCOLLAB_VERSION         Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_SYSTEM_INSTALL  yes/no; skip the scheduled-task prompt
 #   ENCOLLAB_DNS_NAMES       default localhost,127.0.0.1
@@ -174,6 +175,30 @@ function Register-ServerTask([string]$BinPath, [string]$DataDir, [string]$BindAd
   Write-Info "Registered and started scheduled task '$TaskName'"
 }
 
+function Install-Updates([string]$BinPath) {
+  if (-not $env:ENCOLLAB_UPDATER_SHA256 -or $env:ENCOLLAB_VERSION) { return }
+  $dir = Join-Path $env:ProgramFiles 'encollab-server-update'
+  $exe = Join-Path $dir 'updater.exe'
+  $cfg = Join-Path $dir 'config.toml'
+  $url = 'https://github.com/encrypted-collaboration/updater/releases/latest/download/encollab-updater-x86_64-windows.exe'
+  $tmp = Join-Path $work 'updater.exe'
+  Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
+  if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $env:ENCOLLAB_UPDATER_SHA256) {
+    Fail 'Updater checksum mismatch'
+  }
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  Copy-Item -LiteralPath $tmp -Destination $exe -Force
+  if (-not (Test-Path -LiteralPath $cfg)) {
+    & $exe init $cfg server $BinPath
+    if ($LASTEXITCODE -ne 0) { Fail 'Updater configuration failed' }
+  }
+  $action = New-ScheduledTaskAction -Execute $exe -Argument ('"' + $cfg + '"')
+  $trigger = New-ScheduledTaskTrigger -Daily -At 3am -RandomDelay (New-TimeSpan -Minutes 60)
+  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
+  $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+  Register-ScheduledTask -TaskName "$TaskName-update" -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+}
+
 function Main {
   if ($args -contains '-h' -or $args -contains '--help') {
     Write-Output 'irm https://encollab.cc/s.ps1 | iex'
@@ -237,6 +262,7 @@ function Main {
       New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
       Write-Info "Installed encollab-server $tag to $binPath"
       Register-ServerTask $binPath $dataDir $bindAddr $dnsNames
+      Install-Updates $binPath
       Write-Info ''
       Write-Info 'Create the initial Owner invite:'
       Write-Info "  `"$binPath`" admin --data-dir `"$dataDir`" invite-create --role owner --uses 1"
@@ -273,12 +299,12 @@ function Main {
   } finally {
     Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
 
-    $uninstallString = "PowerShell.exe -NoProfile -Command `"Stop-Process -Name encollab-server -Force; Unregister-ScheduledTask -TaskName 'encollab-server' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path '$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab' -Recurse -Force`""
-    New-Item -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Force
-    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "DisplayName" -Value "encollab encrypted collaboration server"
-    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "UninstallString" -Value $uninstallString
-    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoModify" -Value 1 -Type DWord
-    Set-ItemProperty -Path "$hive:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoRepair" -Value 1 -Type DWord
+    $uninstallString = "PowerShell.exe -NoProfile -Command `"Stop-Process -Name encollab-server -Force; Unregister-ScheduledTask -TaskName 'encollab-server-update' -ErrorAction SilentlyContinue -Confirm:`$false; Unregister-ScheduledTask -TaskName 'encollab-server' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path '${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab' -Recurse -Force`""
+    New-Item -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Force
+    Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "DisplayName" -Value "encollab encrypted collaboration server"
+    Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "UninstallString" -Value $uninstallString
+    Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoModify" -Value 1 -Type DWord
+    Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoRepair" -Value 1 -Type DWord
   }
 }
 

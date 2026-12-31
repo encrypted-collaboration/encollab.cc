@@ -7,6 +7,7 @@
 # Windows Git Bash / MSYS / Cygwin hands off to the PowerShell installer.
 #
 # Environment:
+#   ENCOLLAB_UPDATER_SHA256  Trusted updater digest to enable daily systemd updates
 #   ENCOLLAB_VERSION     Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_PERSIST     systemd | crontab | rc | none
 #   ENCOLLAB_SERVER_URL  Optional --server-url for persistent serve
@@ -590,6 +591,7 @@ setup_systemd() {
   if user_systemd_available; then
     systemctl --user daemon-reload
     systemctl --user enable --now encollab-client.service
+    install_updates
     info "Enabled and started user service encollab-client.service"
     info "Status: systemctl --user status encollab-client.service"
     if have_cmd loginctl; then
@@ -778,6 +780,50 @@ Environment:
   ENCOLLAB_SERVER_URL  Optional default server URL
   ENCOLLAB_PREFIX      Install prefix (default: \$HOME/.local)
 EOF
+}
+
+install_updates() {
+  [ -n "${ENCOLLAB_UPDATER_SHA256:-}" ] || return 0
+  [ "$PLATFORM" = linux ] && [ -z "${ENCOLLAB_VERSION:-}" ] || return 0
+  _base="$HOME/.local/share/encollab-client-update"
+  _units="$HOME/.config/systemd/user"
+  _name="encollab-client-update"
+  _url="https://github.com/encrypted-collaboration/updater/releases/latest/download/encollab-updater-x86_64-linux-musl"
+  _file="$WORKDIR/updater"
+  http_get_file "$_url" "$_file" || die "updater download failed"
+  [ "$(sha256_file "$_file")" = "$ENCOLLAB_UPDATER_SHA256" ] || die "updater checksum mismatch"
+  install -d -m 0755 "$_base" "$_units"
+  install -m 0755 "$_file" "$_base/updater"
+  if ! test -e "$_base/config.toml"; then
+    "$_base/updater" init "$_base/config.toml" client "$BIN_DST"
+  fi
+  cat > "$WORKDIR/update.service" <<'UNIT'
+[Unit]
+Description=Update Encollab client
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=45min
+ExecStart="%h/.local/share/encollab-client-update/updater" "%h/.local/share/encollab-client-update/config.toml"
+UNIT
+  cat > "$WORKDIR/update.timer" <<'UNIT'
+[Unit]
+Description=Daily Encollab client updates
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  for _ext in service timer; do
+    install -m 0644 "$WORKDIR/update.$_ext" "$_units/$_name.$_ext"
+  done
+  systemctl --user daemon-reload
+  systemctl --user enable --now "$_name.timer"
 }
 
 main() {

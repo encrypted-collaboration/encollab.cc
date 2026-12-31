@@ -7,6 +7,7 @@
 # Windows Git Bash / MSYS / Cygwin hands off to the PowerShell installer.
 #
 # Environment:
+#   ENCOLLAB_UPDATER_SHA256  Trusted updater digest to enable daily systemd updates
 #   ENCOLLAB_VERSION          Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_SYSTEM_INSTALL   yes/no; skip the root/system-service prompt
 #   ENCOLLAB_DNS_NAMES        systemd --dns-names (default: localhost,127.0.0.1)
@@ -618,6 +619,7 @@ install_system_mode() {
   if system_systemd_available; then
     as_root systemctl daemon-reload
     as_root systemctl enable --now encollab-server
+    install_updates
     info ""
     info "encollab-server installed and running."
     info "  Service status: sudo systemctl status encollab-server"
@@ -698,6 +700,50 @@ Environment:
   ENCOLLAB_BIND            default [::]:8443 (IPv4 and IPv6)
   ENCOLLAB_OVERWRITE_UNIT  1 to replace an existing systemd unit
 EOF
+}
+
+install_updates() {
+  [ -n "${ENCOLLAB_UPDATER_SHA256:-}" ] || return 0
+  [ "$PLATFORM" = linux ] && [ -z "${ENCOLLAB_VERSION:-}" ] || return 0
+  _base="/var/lib/encollab-server-update"
+  _units="/etc/systemd/system"
+  _name="encollab-server-update"
+  _url="https://github.com/encrypted-collaboration/updater/releases/latest/download/encollab-updater-x86_64-linux-musl"
+  _file="$WORKDIR/updater"
+  http_get_file "$_url" "$_file" || die "updater download failed"
+  [ "$(sha256_file "$_file")" = "$ENCOLLAB_UPDATER_SHA256" ] || die "updater checksum mismatch"
+  as_root install -d -m 0755 "$_base" "$_units"
+  as_root install -m 0755 "$_file" "$_base/updater"
+  if ! as_root test -e "$_base/config.toml"; then
+    as_root "$_base/updater" init "$_base/config.toml" server "/usr/local/bin/encollab-server"
+  fi
+  cat > "$WORKDIR/update.service" <<'UNIT'
+[Unit]
+Description=Update Encollab server
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=45min
+ExecStart="/var/lib/encollab-server-update/updater" "/var/lib/encollab-server-update/config.toml"
+UNIT
+  cat > "$WORKDIR/update.timer" <<'UNIT'
+[Unit]
+Description=Daily Encollab server updates
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+  for _ext in service timer; do
+    as_root install -m 0644 "$WORKDIR/update.$_ext" "$_units/$_name.$_ext"
+  done
+  as_root systemctl daemon-reload
+  as_root systemctl enable --now "$_name.timer"
 }
 
 main() {
