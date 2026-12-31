@@ -10,7 +10,7 @@
 #   ENCOLLAB_VERSION          Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_SYSTEM_INSTALL   yes/no; skip the root/system-service prompt
 #   ENCOLLAB_DNS_NAMES        systemd --dns-names (default: localhost,127.0.0.1)
-#   ENCOLLAB_BIND             systemd --bind (default: 0.0.0.0:8443)
+#   ENCOLLAB_BIND             systemd --bind (default: [::]:8443; IPv4 and IPv6)
 #   ENCOLLAB_OVERWRITE_UNIT   1 to replace an existing systemd unit on upgrade
 #   ENCOLLAB_PREFIX           User-mode install prefix (default: $HOME/.local)
 
@@ -36,7 +36,7 @@ BIN_SRC=""
 EXTRACT_DIR=""
 SYSTEM_INSTALL=0
 DNS_NAMES="${ENCOLLAB_DNS_NAMES:-localhost,127.0.0.1}"
-BIND_ADDR="${ENCOLLAB_BIND:-0.0.0.0:8443}"
+BIND_ADDR="${ENCOLLAB_BIND:-[::]:8443}"
 OVERWRITE_UNIT="${ENCOLLAB_OVERWRITE_UNIT:-0}"
 USER_PREFIX="${ENCOLLAB_PREFIX:-}"
 
@@ -485,6 +485,9 @@ install_user_mode() {
   info ""
   info "Then create the Owner invite:"
   info "  ${_bindir}/${BIN_NAME} admin --data-dir \"${_datadir}\" invite-create --role owner --uses 1"
+  info ""
+  info "The default bind [::]:8443 listens on IPv4 and IPv6. Open TCP and UDP ${BIND_ADDR##*:} (or 443)."
+  info "TCP carries HTTP/2; UDP carries QUIC/HTTP/3. Do not terminate TLS at a reverse proxy in front of encollab-server."
 }
 
 write_unit_file() {
@@ -512,6 +515,7 @@ AmbientCapabilities=CAP_NET_BIND_SERVICE"
     awk -v bind="${BIND_ADDR}" -v dns="${DNS_NAMES}" -v caps="${_caps}" '
       {
         gsub(/--bind 0\.0\.0\.0:8443/, "--bind " bind)
+        gsub(/--bind \[::\]:8443/, "--bind " bind)
         gsub(/--dns-names localhost,127\.0\.0\.1/, "--dns-names " dns)
         if ($0 ~ /^CapabilityBoundingSet=/ && caps ~ /CAP_NET_BIND_SERVICE/) {
           print "CapabilityBoundingSet=CAP_NET_BIND_SERVICE"
@@ -628,7 +632,8 @@ install_system_mode() {
   info ""
   info "Create the initial Owner invite (run as '${_svc_user}' to keep data permissions intact):"
   info "  sudo -u ${_svc_user} ${_bin_dst} admin --data-dir ${_data_dir} invite-create --role owner --uses 1"
-  info "Open TCP ${BIND_ADDR##*:} (or 443). Do not terminate TLS at a reverse proxy in front of encollab-server."
+  info "The default bind [::]:8443 listens on IPv4 and IPv6. Open TCP and UDP ${BIND_ADDR##*:} (or 443)."
+  info "TCP carries HTTP/2; UDP carries QUIC/HTTP/3. Do not terminate TLS at a reverse proxy in front of encollab-server."
 }
 
 choose_install_mode() {
@@ -690,7 +695,7 @@ Environment:
   ENCOLLAB_VERSION         Pin a stable release tag (vX.Y or vX.Y.Z)
   ENCOLLAB_SYSTEM_INSTALL  yes/no
   ENCOLLAB_DNS_NAMES       default localhost,127.0.0.1
-  ENCOLLAB_BIND            default 0.0.0.0:8443
+  ENCOLLAB_BIND            default [::]:8443 (IPv4 and IPv6)
   ENCOLLAB_OVERWRITE_UNIT  1 to replace an existing systemd unit
 EOF
 }

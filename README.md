@@ -20,6 +20,8 @@ irm https://encollab.cc/s.ps1 | iex   # server install
 
 On Windows Git Bash, the same `curl | sh` commands detect that environment and hand off to the PowerShell installers.
 
+The server installers default `--bind` to `[::]:8443`, which listens on IPv4 and IPv6. `--bind` also accepts a comma-separated list such as `0.0.0.0:443,[::]:443`. Open TCP and UDP on the listen port: TCP carries HTTP/2 and UDP carries QUIC/HTTP/3.
+
 Manual archive downloads remain available later on the page and at:
 
 https://github.com/encrypted-collaboration/encollab/releases

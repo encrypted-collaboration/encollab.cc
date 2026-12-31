@@ -181,7 +181,7 @@
               <tr><td>Hybrid signatures</td><td><code>Ed25519 + ML-DSA-65</code> (FIPS 204); both signatures must verify</td></tr>
               <tr><td>Symmetric AEAD</td><td><code>XChaCha20-Poly1305</code> with AAD binding space, epoch, object type, and author</td></tr>
               <tr><td>Hashing and KDF</td><td><code>BLAKE3</code>; optional local keystore passphrase uses <code>Argon2id</code></td></tr>
-              <tr><td>Transport</td><td>TLS 1.3 <code>X25519MLKEM768</code> plus zero-PII mTLS client certificates</td></tr>
+              <tr><td>Transport</td><td>TLS 1.3 <code>X25519MLKEM768</code> plus zero-PII mTLS client certificates. The server listens on IPv4 and IPv6. TCP carries HTTP/2; UDP carries QUIC/HTTP/3. Clients try QUIC first and fall back to TCP HTTP/2.</td></tr>
               <tr><td>Invites</td><td>RFC 9497 OPRF over ristretto255, with TLS certificate channel binding</td></tr>
             </tbody>
           </table>
@@ -263,11 +263,11 @@
         <details class="panel">
           <summary>Linux x64 — server and client</summary>
           <div class="panel-body">
-            <p class="note">The server archive includes <code>install-server.sh</code>. Replace the hostname with your real DNS name. Open TCP 8443, or 443 if you bind there.</p>
+            <p class="note">The server archive includes <code>install-server.sh</code>. Replace the hostname with your real DNS name. <code>--bind [::]:8443</code> listens on IPv4 and IPv6. Open TCP and UDP 8443, or 443 if you bind there. TCP carries HTTP/2; UDP carries QUIC/HTTP/3.</p>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="linux-server">Copy</button></div>
               <pre id="linux-server">tar -xzf encollab-server-&lt;version&gt;-x86_64-linux-musl.tar.gz
-sudo ./install-server.sh --dns-names your.server.example,localhost --bind 0.0.0.0:8443
+sudo ./install-server.sh --dns-names your.server.example,localhost --bind [::]:8443
 sudo -u encollab /usr/local/bin/encollab-server admin \
   --data-dir /var/lib/encollab invite-create --role owner --uses 1</pre>
             </div>
@@ -287,7 +287,7 @@ encollab-client serve \
         <details class="panel">
           <summary>macOS ARM64 (Apple Silicon)</summary>
           <div class="panel-body">
-            <p class="note">These archives are published as <code>encollab-client-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> and <code>encollab-server-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> once a tagged release includes the macOS ARM build. Until then, the curl installers fail with a message that the archive is not in the current release yet.</p>
+            <p class="note">These archives are published as <code>encollab-client-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> and <code>encollab-server-&lt;version&gt;-aarch64-apple-darwin.tar.gz</code> once a tagged release includes the macOS ARM build. Until then, the curl installers fail with a message that the archive is not in the current release yet. <code>--bind [::]:8443</code> listens on IPv4 and IPv6. Open TCP and UDP 8443 if serving remote clients.</p>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="mac-server">Copy</button></div>
               <pre id="mac-server">tar -xzf encollab-server-&lt;version&gt;-aarch64-apple-darwin.tar.gz
@@ -295,8 +295,8 @@ xattr -d com.apple.quarantine encollab-server 2&gt;/dev/null || true
 chmod +x encollab-server
 ./encollab-server serve \
   --data-dir "$HOME/Library/Application Support/encollab-server" \
-  --bind 0.0.0.0:8443 \
-  --dns-names your.server.example,localhost,127.0.0.1
+  --bind [::]:8443 \
+  --dns-names your.server.example,localhost,127.0.0.1,::1
 ./encollab-server admin \
   --data-dir "$HOME/Library/Application Support/encollab-server" \
   invite-create --role owner --uses 1</pre>
@@ -317,13 +317,13 @@ chmod +x encollab-client
         <details class="panel">
           <summary>Windows x64</summary>
           <div class="panel-body">
-            <p class="note">Start the server first so its TLS certificate is generated with your real hostname. Create the Owner invite in a second terminal; the plaintext code is printed once.</p>
+            <p class="note">Start the server first so its TLS certificate is generated with your real hostname. Create the Owner invite in a second terminal; the plaintext code is printed once. <code>--bind [::]:8443</code> listens on IPv4 and IPv6. Open TCP and UDP 8443 in Windows Defender Firewall if serving remote clients.</p>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="win-server">Copy</button></div>
               <pre id="win-server">.\encollab-server.exe serve `
   --data-dir C:\encollab\server `
-  --bind 0.0.0.0:8443 `
-  --dns-names your.server.example,localhost,127.0.0.1
+  --bind [::]:8443 `
+  --dns-names your.server.example,localhost,127.0.0.1,::1
 
 .\encollab-server.exe admin --data-dir C:\encollab\server invite-create --role owner --uses 1</pre>
             </div>
@@ -340,18 +340,19 @@ chmod +x encollab-client
         <details class="panel">
           <summary>Docker, unprivileged</summary>
           <div class="panel-body">
-            <p class="note">Both images run as non-root and need no FUSE, CAP_SYS_ADMIN, or privileged flags. Build from the repository, then create the Owner invite after the server starts.</p>
+            <p class="note">Both images run as non-root and need no FUSE, CAP_SYS_ADMIN, or privileged flags. Build from the repository, then create the Owner invite after the server starts. Publish TCP and UDP 8443: TCP carries HTTP/2 and UDP carries QUIC/HTTP/3. <code>--bind [::]:8443</code> listens on IPv4 and IPv6 inside the container.</p>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="docker-cmds">Copy</button></div>
               <pre id="docker-cmds">docker build -f docker/Dockerfile.server -t encollab-server:latest .
 docker build -f docker/Dockerfile.client -t encollab-client:latest .
 
 docker run -d --name encollab-server \
-  -p 8443:8443 \
+  -p 8443:8443/tcp \
+  -p 8443:8443/udp \
   -v encollab_server:/var/lib/encollab \
   encollab-server:latest serve \
   --data-dir /var/lib/encollab \
-  --bind 0.0.0.0:8443 \
+  --bind [::]:8443 \
   --dns-names &lt;YOUR_SERVER_HOST&gt;,localhost
 
 docker exec encollab-server encollab-server admin \
@@ -369,14 +370,14 @@ docker run -d --name encollab-client \
         <details class="panel">
           <summary>Build from source</summary>
           <div class="panel-body">
-            <p class="note">Requires cargo, cmake, perl, pkg-config, and git for the client Git bridge.</p>
+            <p class="note">Requires cargo, cmake, perl, pkg-config, and git for the client Git bridge. <code>--bind [::]:8443</code> listens on IPv4 and IPv6. Open TCP and UDP 8443 if serving remote clients. <code>--bind</code> also accepts a comma-separated list such as <code>0.0.0.0:443,[::]:443</code>.</p>
             <div class="codeblock">
               <div class="codeblock-bar"><button class="copy-btn" type="button" data-copy="source-build">Copy</button></div>
               <pre id="source-build">cargo build --release --bins
 ./target/release/encollab-server serve \
   --data-dir ./data/server \
-  --bind 0.0.0.0:8443 \
-  --dns-names localhost,127.0.0.1
+  --bind [::]:8443 \
+  --dns-names localhost,127.0.0.1,::1
 ./target/release/encollab-server admin --data-dir ./data/server invite-create --role owner --uses 1
 ./target/release/encollab-client serve \
   --data-dir ./data/client \
@@ -391,7 +392,7 @@ docker run -d --name encollab-client \
             <div class="step-num">1</div>
             <div>
               <h3>Start the server and create an Owner invite</h3>
-              <p class="note">On first run the server generates its OPRF secret, internal certificate authority, and TLS certificate in the data directory. <strong>Generate the invite code for the owner account with <code>encollab-server admin --data-dir ./data/server invite-create --role owner --uses 1</code></strong>.</p>
+              <p class="note">On first run the server generates its OPRF secret, internal certificate authority, and TLS certificate in the data directory. The default bind <code>[::]:8443</code> listens on IPv4 and IPv6; open TCP and UDP 8443 so clients can use HTTP/2 and QUIC/HTTP/3. <strong>Generate the invite code for the owner account with <code>encollab-server admin --data-dir ./data/server invite-create --role owner --uses 1</code></strong>.</p>
             </div>
           </div>
           <div class="step">

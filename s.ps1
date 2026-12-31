@@ -5,7 +5,7 @@
 #   ENCOLLAB_VERSION         Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_SYSTEM_INSTALL  yes/no; skip the scheduled-task prompt
 #   ENCOLLAB_DNS_NAMES       default localhost,127.0.0.1
-#   ENCOLLAB_BIND            default 0.0.0.0:8443
+#   ENCOLLAB_BIND            default [::]:8443 (IPv4 and IPv6)
 #   ENCOLLAB_PREFIX          User-mode install directory
 
 $ErrorActionPreference = 'Stop'
@@ -163,7 +163,7 @@ function Install-ServerBinary([string]$SourceExe, [string]$DestDir) {
 }
 
 function Register-ServerTask([string]$BinPath, [string]$DataDir, [string]$BindAddr, [string]$DnsNames) {
-  $arg = "serve --data-dir `"$DataDir`" --bind $BindAddr --dns-names $DnsNames"
+  $arg = "serve --data-dir `"$DataDir`" --bind `"$BindAddr`" --dns-names $DnsNames"
   $action = New-ScheduledTaskAction -Execute $BinPath -Argument $arg
   $trigger = New-ScheduledTaskTrigger -AtStartup
   $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
@@ -209,7 +209,7 @@ function Main {
     $dnsNames = $env:ENCOLLAB_DNS_NAMES
     if (-not $dnsNames) { $dnsNames = 'localhost,127.0.0.1' }
     $bindAddr = $env:ENCOLLAB_BIND
-    if (-not $bindAddr) { $bindAddr = '0.0.0.0:8443' }
+    if (-not $bindAddr) { $bindAddr = '[::]:8443' }
 
     $wantSystem = Get-SystemInstallChoice
     $hive = "HKCU"
@@ -240,7 +240,10 @@ function Main {
       Write-Info ''
       Write-Info 'Create the initial Owner invite:'
       Write-Info "  `"$binPath`" admin --data-dir `"$dataDir`" invite-create --role owner --uses 1"
-      Write-Info 'Open TCP 8443 (or 443). Do not terminate TLS at a reverse proxy in front of encollab-server.'
+      $listenPort = ($bindAddr -split ':')[-1]
+      if (-not $listenPort) { $listenPort = '8443' }
+      Write-Info "The default bind [::]:8443 listens on IPv4 and IPv6. Open TCP and UDP $listenPort (or 443)."
+      Write-Info 'TCP carries HTTP/2; UDP carries QUIC/HTTP/3. Do not terminate TLS at a reverse proxy in front of encollab-server.'
     } else {
       $installDir = $env:ENCOLLAB_PREFIX
       if (-not $installDir) { $installDir = Join-Path $env:LOCALAPPDATA 'encollab\bin' }
@@ -261,6 +264,11 @@ function Main {
       Write-Info ''
       Write-Info 'Then create the Owner invite:'
       Write-Info "  `"$binPath`" admin --data-dir `"$dataDir`" invite-create --role owner --uses 1"
+      Write-Info ''
+      $listenPort = ($bindAddr -split ':')[-1]
+      if (-not $listenPort) { $listenPort = '8443' }
+      Write-Info "The default bind [::]:8443 listens on IPv4 and IPv6. Open TCP and UDP $listenPort (or 443)."
+      Write-Info 'TCP carries HTTP/2; UDP carries QUIC/HTTP/3. Do not terminate TLS at a reverse proxy in front of encollab-server.'
     }
   } finally {
     Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
