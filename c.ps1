@@ -2,7 +2,7 @@
 #   irm https://encollab.cc/c.ps1 | iex
 #
 # Environment:
-#   ENCOLLAB_UPDATER_SHA256  Trusted updater digest to enable daily task updates
+#   ENCOLLAB_UPDATER  Set to no to skip updater installation
 #   ENCOLLAB_VERSION     Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_PERSIST     task | none
 #   ENCOLLAB_SERVER_URL  Optional --server-url for persistent serve
@@ -200,17 +200,39 @@ function Start-ClientNow([string]$BinPath, [string]$DataDir, [string]$ServerUrl)
   Write-Info 'Started encollab-client (Web UI: http://127.0.0.1:8080)'
 }
 
+function Get-SignedRelease([string]$WorkDir) {
+  # Authenticate the verifier independently of the manifest it will check.
+  $bootstrap = 'https://github.com/encrypted-collaboration/updater/releases/download/v0.1.1/encollab-updater-x86_64-windows.exe'
+  $pin = '4787329650513f6cac04ad11a4f0b14e0c3027ce420b5fb6bbd56b3ccdca0767'
+  $manifest = Join-Path $WorkDir 'up'
+  $tmp = Join-Path $WorkDir 'updater.exe'
+  Invoke-WebRequest -Uri 'https://encollab.cc/up' -OutFile $manifest -UseBasicParsing
+  Invoke-WebRequest -Uri $bootstrap -OutFile $tmp -UseBasicParsing
+  if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $pin) { Fail 'Verifier checksum mismatch' }
+  & $tmp --verify $manifest | Out-Null
+  if ($LASTEXITCODE -ne 0) { Fail 'Invalid signed manifest' }
+  $envelope = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+  $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($envelope.payload))
+  $stable = ($json | ConvertFrom-Json).channels.stable
+  $app = $stable.$Component.'x86_64-windows'
+  if (-not (Test-StableTag $app.version) -or -not $app.sha256) { Fail "Missing stable $Component release" }
+  if ($installUpdater) {
+    $asset = $stable.updater.'x86_64-windows'
+    if (-not $asset.sha256) { Fail 'Missing signed updater hash' }
+    if ($asset.sha256 -ne $pin) {
+      Invoke-WebRequest -Uri $asset.url -OutFile $tmp -UseBasicParsing
+      if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $asset.sha256) { Fail 'Updater checksum mismatch' }
+    }
+  }
+  return $app
+}
+
 function Install-Updates([string]$BinPath) {
-  if (-not $env:ENCOLLAB_UPDATER_SHA256 -or $env:ENCOLLAB_VERSION) { return }
+  if (-not $installUpdater) { return }
   $dir = Join-Path $env:LOCALAPPDATA 'encollab-client-update'
   $exe = Join-Path $dir 'updater.exe'
   $cfg = Join-Path $dir 'config.toml'
-  $url = 'https://github.com/encrypted-collaboration/updater/releases/latest/download/encollab-updater-x86_64-windows.exe'
   $tmp = Join-Path $work 'updater.exe'
-  Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
-  if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $env:ENCOLLAB_UPDATER_SHA256) {
-    Fail 'Updater checksum mismatch'
-  }
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   Copy-Item -LiteralPath $tmp -Destination $exe -Force
   if (-not (Test-Path -LiteralPath $cfg)) {
@@ -231,20 +253,28 @@ function Main {
   }
 
   Assert-WindowsX64
-  $tag = Get-ReleaseTag
-  $archiveName = "encollab-$Component-$tag-$ArchiveSuffix"
+  $installUpdater = -not $env:ENCOLLAB_VERSION -and $env:ENCOLLAB_UPDATER -notin @('no','0','false')
   $work = Join-Path ([IO.Path]::GetTempPath()) ("encollab-client-install-" + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Force -Path $work | Out-Null
   try {
-    $archivePath = Join-Path $work $archiveName
-    $sumsPath = Join-Path $work $SumsName
+    $archivePath = Join-Path $work 'app.zip'
+    if ($env:ENCOLLAB_VERSION) {
+      $tag = Get-ReleaseTag
+      $archiveName = "encollab-$Component-$tag-$ArchiveSuffix"
+      $archiveUrl = "$DownloadBase/$tag/$archiveName"
+      $sumsPath = Join-Path $work $SumsName
+      Invoke-WebRequest -Uri "$DownloadBase/$tag/$SumsName" -OutFile $sumsPath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
+      $expected = Get-Checksum $sumsPath $archiveName
+      if (-not $expected) { Fail "checksum for $archiveName not found in $SumsName" }
+    } else {
+      $app = Get-SignedRelease $work
+      $tag = $app.version
+      $archiveName = "encollab-$Component-$tag-$ArchiveSuffix"
+      $archiveUrl = $app.url
+      $expected = $app.sha256
+    }
     Write-Info "Downloading $archiveName"
-    Invoke-WebRequest -Uri "$DownloadBase/$tag/$archiveName" -OutFile $archivePath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
-    Write-Info "Downloading $SumsName"
-    Invoke-WebRequest -Uri "$DownloadBase/$tag/$SumsName" -OutFile $sumsPath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
-
-    $expected = Get-Checksum $sumsPath $archiveName
-    if (-not $expected) { Fail "checksum for $archiveName not found in $SumsName" }
+    Invoke-WebRequest -Uri $archiveUrl -OutFile $archivePath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
     $actual = (Get-FileHash -Algorithm SHA256 -Path $archivePath).Hash.ToLowerInvariant()
     if ($actual -ne $expected) {
       Fail "SHA-256 mismatch for $archiveName`: expected $expected, got $actual"
@@ -271,6 +301,7 @@ function Main {
         Install-Updates $binPath
       }
       'none' {
+        if ($installUpdater) { Copy-Item -LiteralPath (Join-Path $work 'updater.exe') -Destination (Join-Path $prefix 'encollab-updater.exe') -Force }
         Write-Info ''
         Write-Info 'Run the client with:'
         $cmd = "`"$binPath`" serve --data-dir `"$dataDir`" --bind 127.0.0.1:8080"

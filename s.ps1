@@ -2,7 +2,7 @@
 #   irm https://encollab.cc/s.ps1 | iex
 #
 # Environment:
-#   ENCOLLAB_UPDATER_SHA256  Trusted updater digest to enable daily task updates
+#   ENCOLLAB_UPDATER  Set to no to skip updater installation
 #   ENCOLLAB_VERSION         Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_SYSTEM_INSTALL  yes/no; skip the scheduled-task prompt
 #   ENCOLLAB_DNS_NAMES       default localhost,127.0.0.1
@@ -175,17 +175,39 @@ function Register-ServerTask([string]$BinPath, [string]$DataDir, [string]$BindAd
   Write-Info "Registered and started scheduled task '$TaskName'"
 }
 
+function Get-SignedRelease([string]$WorkDir) {
+  # Authenticate the verifier independently of the manifest it will check.
+  $bootstrap = 'https://github.com/encrypted-collaboration/updater/releases/download/v0.1.1/encollab-updater-x86_64-windows.exe'
+  $pin = '4787329650513f6cac04ad11a4f0b14e0c3027ce420b5fb6bbd56b3ccdca0767'
+  $manifest = Join-Path $WorkDir 'up'
+  $tmp = Join-Path $WorkDir 'updater.exe'
+  Invoke-WebRequest -Uri 'https://encollab.cc/up' -OutFile $manifest -UseBasicParsing
+  Invoke-WebRequest -Uri $bootstrap -OutFile $tmp -UseBasicParsing
+  if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $pin) { Fail 'Verifier checksum mismatch' }
+  & $tmp --verify $manifest | Out-Null
+  if ($LASTEXITCODE -ne 0) { Fail 'Invalid signed manifest' }
+  $envelope = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+  $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($envelope.payload))
+  $stable = ($json | ConvertFrom-Json).channels.stable
+  $app = $stable.$Component.'x86_64-windows'
+  if (-not (Test-StableTag $app.version) -or -not $app.sha256) { Fail "Missing stable $Component release" }
+  if ($installUpdater) {
+    $asset = $stable.updater.'x86_64-windows'
+    if (-not $asset.sha256) { Fail 'Missing signed updater hash' }
+    if ($asset.sha256 -ne $pin) {
+      Invoke-WebRequest -Uri $asset.url -OutFile $tmp -UseBasicParsing
+      if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $asset.sha256) { Fail 'Updater checksum mismatch' }
+    }
+  }
+  return $app
+}
+
 function Install-Updates([string]$BinPath) {
-  if (-not $env:ENCOLLAB_UPDATER_SHA256 -or $env:ENCOLLAB_VERSION) { return }
+  if (-not $installUpdater) { return }
   $dir = Join-Path $env:ProgramFiles 'encollab-server-update'
   $exe = Join-Path $dir 'updater.exe'
   $cfg = Join-Path $dir 'config.toml'
-  $url = 'https://github.com/encrypted-collaboration/updater/releases/latest/download/encollab-updater-x86_64-windows.exe'
   $tmp = Join-Path $work 'updater.exe'
-  Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
-  if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $env:ENCOLLAB_UPDATER_SHA256) {
-    Fail 'Updater checksum mismatch'
-  }
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   Copy-Item -LiteralPath $tmp -Destination $exe -Force
   if (-not (Test-Path -LiteralPath $cfg)) {
@@ -206,20 +228,28 @@ function Main {
   }
 
   Assert-WindowsX64
-  $tag = Get-ReleaseTag
-  $archiveName = "encollab-$Component-$tag-$ArchiveSuffix"
+  $installUpdater = -not $env:ENCOLLAB_VERSION -and $env:ENCOLLAB_UPDATER -notin @('no','0','false')
   $work = Join-Path ([IO.Path]::GetTempPath()) ("encollab-server-install-" + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Force -Path $work | Out-Null
   try {
-    $archivePath = Join-Path $work $archiveName
-    $sumsPath = Join-Path $work $SumsName
+    $archivePath = Join-Path $work 'app.zip'
+    if ($env:ENCOLLAB_VERSION) {
+      $tag = Get-ReleaseTag
+      $archiveName = "encollab-$Component-$tag-$ArchiveSuffix"
+      $archiveUrl = "$DownloadBase/$tag/$archiveName"
+      $sumsPath = Join-Path $work $SumsName
+      Invoke-WebRequest -Uri "$DownloadBase/$tag/$SumsName" -OutFile $sumsPath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
+      $expected = Get-Checksum $sumsPath $archiveName
+      if (-not $expected) { Fail "checksum for $archiveName not found in $SumsName" }
+    } else {
+      $app = Get-SignedRelease $work
+      $tag = $app.version
+      $archiveName = "encollab-$Component-$tag-$ArchiveSuffix"
+      $archiveUrl = $app.url
+      $expected = $app.sha256
+    }
     Write-Info "Downloading $archiveName"
-    Invoke-WebRequest -Uri "$DownloadBase/$tag/$archiveName" -OutFile $archivePath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
-    Write-Info "Downloading $SumsName"
-    Invoke-WebRequest -Uri "$DownloadBase/$tag/$SumsName" -OutFile $sumsPath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
-
-    $expected = Get-Checksum $sumsPath $archiveName
-    if (-not $expected) { Fail "checksum for $archiveName not found in $SumsName" }
+    Invoke-WebRequest -Uri $archiveUrl -OutFile $archivePath -Headers @{ 'User-Agent' = $UserAgent } -UseBasicParsing
     $actual = (Get-FileHash -Algorithm SHA256 -Path $archivePath).Hash.ToLowerInvariant()
     if ($actual -ne $expected) {
       Fail "SHA-256 mismatch for $archiveName`: expected $expected, got $actual"
@@ -276,6 +306,7 @@ function Main {
       $dataDir = Join-Path $env:LOCALAPPDATA 'encollab\server'
       $binPath = Install-ServerBinary $source $installDir
       New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+      if ($installUpdater) { Copy-Item -LiteralPath (Join-Path $work 'updater.exe') -Destination (Join-Path $installDir 'encollab-updater.exe') -Force }
       $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
       if (-not $userPath) { $userPath = '' }
       $parts = $userPath.Split(';') | Where-Object { $_ -and $_.Trim() -ne '' }
@@ -296,15 +327,14 @@ function Main {
       Write-Info "The default bind [::]:8443 listens on IPv4 and IPv6. Open TCP and UDP $listenPort (or 443)."
       Write-Info 'TCP carries HTTP/2; UDP carries QUIC/HTTP/3. Do not terminate TLS at a reverse proxy in front of encollab-server.'
     }
-  } finally {
-    Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
-
     $uninstallString = "PowerShell.exe -NoProfile -Command `"Stop-Process -Name encollab-server -Force; Unregister-ScheduledTask -TaskName 'encollab-server-update' -ErrorAction SilentlyContinue -Confirm:`$false; Unregister-ScheduledTask -TaskName 'encollab-server' -Confirm:`$false; Remove-Item -LiteralPath '$binPath' -Force; Remove-Item -Path '${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab' -Recurse -Force`""
     New-Item -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Force
     Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "DisplayName" -Value "encollab encrypted collaboration server"
     Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "UninstallString" -Value $uninstallString
     Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoModify" -Value 1 -Type DWord
     Set-ItemProperty -Path "${hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\encollab" -Name "NoRepair" -Value 1 -Type DWord
+  } finally {
+    Remove-Item -Recurse -Force -Path $work -ErrorAction SilentlyContinue
   }
 }
 

@@ -7,7 +7,7 @@
 # Windows Git Bash / MSYS / Cygwin hands off to the PowerShell installer.
 #
 # Environment:
-#   ENCOLLAB_UPDATER_SHA256  Trusted updater digest to enable daily systemd updates
+#   ENCOLLAB_UPDATER     Set to no to skip updater installation
 #   ENCOLLAB_VERSION     Pin a stable tag (vX.Y or vX.Y.Z)
 #   ENCOLLAB_PERSIST     systemd | crontab | rc | none
 #   ENCOLLAB_SERVER_URL  Optional --server-url for persistent serve
@@ -365,6 +365,48 @@ lookup_checksum() {
   ' "${_sums}"
 }
 
+# Read only the envelope already authenticated by the bootstrap verifier.
+signed_field() {
+  if have_cmd jq; then
+    jq -er --arg product "$1" --arg key "$2" \
+      '.payload | @base64d | fromjson | .channels.stable[$product]["x86_64-linux-musl"][$key]' "$WORKDIR/up"
+  elif have_cmd python3; then
+    python3 -I -c 'import base64,json,sys
+payload=json.loads(base64.b64decode(json.load(open(sys.argv[1]))["payload"]))
+print(payload["channels"]["stable"][sys.argv[2]]["x86_64-linux-musl"][sys.argv[3]])' "$WORKDIR/up" "$1" "$2"
+  else
+    die "install jq or python3 to read the signed release manifest"
+  fi
+}
+
+prepare_release() {
+  INSTALL_UPDATER=no
+  if [ "$PLATFORM" != linux ] || [ -n "${ENCOLLAB_VERSION:-}" ]; then
+    resolve_tag
+    return
+  fi
+  # Authenticate the verifier before executing it, independently of /up.
+  _bootstrap=https://github.com/encrypted-collaboration/updater/releases/download/v0.1.1/encollab-updater-x86_64-linux-musl
+  _pin=a7c6f58c025364219c4588612d69ebcdd646c1ab7f2adfccafc69ae4be05bc80
+  http_get_file https://encollab.cc/up "$WORKDIR/up" || die "signed manifest download failed"
+  http_get_file "$_bootstrap" "$WORKDIR/updater" || die "verifier download failed"
+  [ "$(sha256_file "$WORKDIR/updater")" = "$_pin" ] || die "verifier checksum mismatch"
+  chmod 0700 "$WORKDIR/updater"
+  "$WORKDIR/updater" --verify "$WORKDIR/up" >&2 || die "invalid signed manifest"
+  TAG=$(signed_field "$COMPONENT" version) || die "missing signed $COMPONENT release"
+  is_stable_tag "$TAG" || die "invalid stable version"
+  case ${ENCOLLAB_UPDATER:-yes} in
+    no|false|0) return 0 ;;
+  esac
+  _hash=$(signed_field updater sha256) || die "missing signed updater hash"
+  if [ "$_hash" != "$_pin" ]; then
+    _asset=$(signed_field updater url) || die "missing signed updater URL"
+    http_get_file "$_asset" "$WORKDIR/updater" || die "updater download failed"
+    [ "$(sha256_file "$WORKDIR/updater")" = "$_hash" ] || die "updater checksum mismatch"
+  fi
+  INSTALL_UPDATER=yes
+}
+
 download_and_verify() {
   ARCHIVE_NAME="encollab-${COMPONENT}-${TAG}-${ARCHIVE_SUFFIX}"
   _archive_url="${DOWNLOAD_BASE}/${TAG}/${ARCHIVE_NAME}"
@@ -372,15 +414,20 @@ download_and_verify() {
   _archive_path="${WORKDIR}/${ARCHIVE_NAME}"
   _sums_path="${WORKDIR}/${SUMS_NAME}"
 
-  info "Downloading ${SUMS_NAME}"
-  http_get_file "${_sums_url}" "${_sums_path}" || die "failed to download ${_sums_url}"
+  if [ -f "$WORKDIR/up" ]; then
+    _archive_url=$(signed_field "$COMPONENT" url) || die "missing signed archive URL"
+    _expected=$(signed_field "$COMPONENT" sha256) || die "missing signed archive hash"
+  else
+    info "Downloading ${SUMS_NAME}"
+    http_get_file "${_sums_url}" "${_sums_path}" || die "failed to download ${_sums_url}"
 
-  _expected=$(lookup_checksum "${ARCHIVE_NAME}" "${_sums_path}")
-  if [ -z "${_expected}" ]; then
-    if [ "${PLATFORM}" = darwin ]; then
-      die "macOS archive ${ARCHIVE_NAME} is not in release ${TAG} yet. Apple Silicon packages are published as encollab-${COMPONENT}-<tag>-aarch64-apple-darwin.tar.gz after a tagged release that includes them. See ${HTML_RELEASES}"
+    _expected=$(lookup_checksum "${ARCHIVE_NAME}" "${_sums_path}")
+    if [ -z "${_expected}" ]; then
+      if [ "${PLATFORM}" = darwin ]; then
+        die "macOS archive ${ARCHIVE_NAME} is not in release ${TAG} yet. Apple Silicon packages are published as encollab-${COMPONENT}-<tag>-aarch64-apple-darwin.tar.gz after a tagged release that includes them. See ${HTML_RELEASES}"
+      fi
+      die "checksum for ${ARCHIVE_NAME} not found in ${SUMS_NAME}"
     fi
-    die "checksum for ${ARCHIVE_NAME} not found in ${SUMS_NAME}"
   fi
 
   info "Downloading ${ARCHIVE_NAME}"
@@ -775,6 +822,7 @@ Linux x86_64 and macOS Apple Silicon use this script.
 Windows Git Bash hands off to: irm https://encollab.cc/c.ps1 | iex
 
 Environment:
+  ENCOLLAB_UPDATER     Set to no to skip updater installation
   ENCOLLAB_VERSION     Pin a stable release tag (vX.Y or vX.Y.Z)
   ENCOLLAB_PERSIST     systemd | crontab | rc | none
   ENCOLLAB_SERVER_URL  Optional default server URL
@@ -783,15 +831,11 @@ EOF
 }
 
 install_updates() {
-  [ -n "${ENCOLLAB_UPDATER_SHA256:-}" ] || return 0
-  [ "$PLATFORM" = linux ] && [ -z "${ENCOLLAB_VERSION:-}" ] || return 0
+  [ "$INSTALL_UPDATER" = yes ] || return 0
   _base="$HOME/.local/share/encollab-client-update"
   _units="$HOME/.config/systemd/user"
   _name="encollab-client-update"
-  _url="https://github.com/encrypted-collaboration/updater/releases/latest/download/encollab-updater-x86_64-linux-musl"
   _file="$WORKDIR/updater"
-  http_get_file "$_url" "$_file" || die "updater download failed"
-  [ "$(sha256_file "$_file")" = "$ENCOLLAB_UPDATER_SHA256" ] || die "updater checksum mismatch"
   install -d -m 0755 "$_base" "$_units"
   install -m 0755 "$_file" "$_base/updater"
   if ! test -e "$_base/config.toml"; then
@@ -840,20 +884,19 @@ main() {
   fi
 
   trap cleanup EXIT
-  WORKDIR=$(mktemp -d 2>/dev/null || true)
-  if [ -z "${WORKDIR}" ] || [ ! -d "${WORKDIR}" ]; then
-    WORKDIR="${TMPDIR:-/tmp}/encollab-client-install.$$"
-    mkdir -p "${WORKDIR}"
-  fi
+  WORKDIR=$(mktemp -d) || die "cannot create private installer directory"
 
   detect_http_tool
   detect_platform
-  resolve_tag
+  prepare_release
   download_and_verify
   install_binary
   choose_persist
   maybe_ask_server_url
   apply_persist
+  if [ "$INSTALL_UPDATER" = yes ] && { [ "$PERSIST" != systemd ] || ! user_systemd_available; }; then
+    install -m 0755 "$WORKDIR/updater" "$PREFIX/bin/encollab-updater"
+  fi
 
   info ""
   info "Open http://127.0.0.1:8080 to register or unlock."

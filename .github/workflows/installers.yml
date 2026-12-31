@@ -1,0 +1,45 @@
+name: Signed installers
+on:
+  push:
+    paths: [c, s, c.ps1, s.ps1, up, .github/workflows/installers.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install both apps against the checked-in manifest
+        run: |
+          set -eu
+          export HOME="$RUNNER_TEMP/home" ENCOLLAB_PERSIST=none ENCOLLAB_SYSTEM_INSTALL=no
+          mkdir -p "$HOME"
+          for script in c s; do
+            sed 's|http_get_file https://encollab.cc/up|cp ./up|' "$script" > "$RUNNER_TEMP/install"
+            sh "$RUNNER_TEMP/install"
+            "$HOME/.local/bin/encollab-updater" --verify up
+          done
+          test -x "$HOME/.local/bin/encollab-client"
+          test -x "$HOME/.local/bin/encollab-server"
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install both apps against the checked-in manifest
+        shell: powershell
+        run: |
+          $env:ENCOLLAB_PERSIST = 'none'
+          $env:ENCOLLAB_SYSTEM_INSTALL = 'no'
+          foreach ($file in 'c.ps1','s.ps1') {
+            $env:ENCOLLAB_PREFIX = Join-Path $env:RUNNER_TEMP $file
+            $source = Get-Content -Raw $file
+            $source = $source.Replace('Invoke-WebRequest -Uri ''https://encollab.cc/up'' -OutFile $manifest -UseBasicParsing', 'Copy-Item ./up $manifest')
+            & ([scriptblock]::Create($source))
+            & (Join-Path $env:ENCOLLAB_PREFIX 'encollab-updater.exe') --verify up
+            if ($LASTEXITCODE -ne 0) { throw 'Manifest verification failed' }
+          }

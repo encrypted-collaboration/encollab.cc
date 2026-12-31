@@ -26,7 +26,7 @@ Manual archive downloads remain available later on the page and at:
 
 https://github.com/encrypted-collaboration/encollab/releases
 
-The POSIX installers are the extensionless files `c` and `s`. They install Linux x86_64 musl archives, and macOS Apple Silicon archives named `encollab-client-<tag>-aarch64-apple-darwin.tar.gz` or `encollab-server-<tag>-aarch64-apple-darwin.tar.gz` when those files are in the release. If a macOS archive is not published yet, the script exits with a message that points at GitHub Releases. The Windows installers are `c.ps1` and `s.ps1`. Each script accepts only release tags matching `vX.Y` or `vX.Y.Z`, verifies `SHA256SUMS-client.txt` or `SHA256SUMS-server.txt`, and ignores drafts, prereleases, and suffixed tags such as `v1.2.3-dev`. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
+The POSIX installers are the extensionless files `c` and `s`. They install Linux x86_64 musl archives, and macOS Apple Silicon archives named `encollab-client-<tag>-aarch64-apple-darwin.tar.gz` or `encollab-server-<tag>-aarch64-apple-darwin.tar.gz` when those files are in the release. If a macOS archive is not published yet, the script exits with a message that points at GitHub Releases. The Windows installers are `c.ps1` and `s.ps1`. Linux and Windows use the signed stable channel by default. macOS and explicit version pins retain the GitHub release checksum flow. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
 
 `download/index.html` and `releases.html` redirect visitors to that same Releases page.
 
@@ -68,25 +68,13 @@ Product claims on the site are taken from the public encollab repository: README
 
 ## Signed daily updates
 
-The [Rust updater](https://github.com/encrypted-collaboration/updater) is opt-in. Set `ENCOLLAB_UPDATER_SHA256` to the trusted lowercase SHA-256 of the platform's raw updater executable before running a managed installer. Obtain the digest independently from the release operator. The installers check that digest before running the bootstrap executable. Keep the variable unset until a keyed updater release and signed manifest are available.
+The [Rust updater](https://github.com/encrypted-collaboration/updater) is installed by default on unpinned x86_64 Linux and Windows installations. No user-supplied digest is required. Linux needs jq or Python 3 to read the verified payload.
 
-```sh
-export ENCOLLAB_UPDATER_SHA256='<trusted Linux digest>'
-curl -fsSL https://encollab.cc/c | ENCOLLAB_PERSIST=systemd sh
-# Or for the server
-curl -fsSL https://encollab.cc/s | ENCOLLAB_SYSTEM_INSTALL=yes sh
-```
+The scripts fetch the signed `https://encollab.cc/up` file and a fixed v0.1.1 verifier from GitHub. They check the verifier against a digest embedded in the installer before executing it. The verifier checks the LMS signature with the embedded production key. Only then do the scripts use the stable channel's URLs and hashes for the application archive and updater. If the updater matches the verifier, the same download is reused. Verification errors stop installation.
 
-```powershell
-$env:ENCOLLAB_UPDATER_SHA256 = '<trusted Windows digest>'
-$env:ENCOLLAB_PERSIST = 'task'
-irm https://encollab.cc/c.ps1 | iex
-# Or from an administrator shell for the server
-$env:ENCOLLAB_SYSTEM_INSTALL = 'yes'
-irm https://encollab.cc/s.ps1 | iex
-```
+Set `ENCOLLAB_UPDATER=no` to skip installing the updater. This still verifies the app against the signed manifest. Manual installs place the updater next to the app as `encollab-updater` or `encollab-updater.exe` without scheduling it. To enable daily checks, choose systemd on Linux or scheduled tasks on Windows.
 
-The latest updater release must contain `encollab-updater-x86_64-linux-musl` and `encollab-updater-x86_64-windows.exe`. Publish the offline signer's output unchanged as `/up`. Never upload signing state. The initial app installation still uses the existing GitHub release checksum process.
+Publish the offline signer's output unchanged as `/up` alongside these scripts. Keep the pinned verifier release available. Never upload signing state.
 
 Each managed product gets a separate stable-channel config and self-update entry. Linux uses encollab-client-update.timer under the user manager or encollab-server-update.timer under the system manager. Files live in ~/.local/share/encollab-client-update or /var/lib/encollab-server-update. Windows uses daily tasks encollab-client-update under the current user and encollab-server-update under SYSTEM, with directories of the same names under LocalAppData and Program Files respectively. Protect these directories and preserve config.toml.state. Existing configs are retained. Review the binary path after changing installation prefixes.
 
