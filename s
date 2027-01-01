@@ -381,13 +381,16 @@ lookup_checksum() {
 
 # Read only the envelope already authenticated by the bootstrap verifier.
 signed_field() {
-  if have_cmd jq; then
-    jq -er --arg product "$1" --arg key "$2" \
-      '.payload | @base64d | fromjson | .channels.stable[$product]["x86_64-linux-musl"][$key]' "$WORKDIR/up"
+  if [ "$PLATFORM" = darwin ] && /usr/bin/plutil -extract payload raw -o - "$WORKDIR/up" > "$WORKDIR/payload.b64" 2>/dev/null; then
+    /usr/bin/base64 -D < "$WORKDIR/payload.b64" > "$WORKDIR/payload.json" || return 1
+    /usr/bin/plutil -extract "channels.stable.$1.$UPDATE_ARCH.$2" raw -o - "$WORKDIR/payload.json"
+  elif have_cmd jq; then
+    jq -er --arg product "$1" --arg key "$2" --arg arch "$UPDATE_ARCH" \
+      '.payload | @base64d | fromjson | .channels.stable[$product][$arch][$key]' "$WORKDIR/up"
   elif have_cmd python3; then
     python3 -I -c 'import base64,json,sys
 payload=json.loads(base64.b64decode(json.load(open(sys.argv[1]))["payload"]))
-print(payload["channels"]["stable"][sys.argv[2]]["x86_64-linux-musl"][sys.argv[3]])' "$WORKDIR/up" "$1" "$2"
+print(payload["channels"]["stable"][sys.argv[2]][sys.argv[4]][sys.argv[3]])' "$WORKDIR/up" "$1" "$2" "$UPDATE_ARCH"
   else
     die "install jq or python3 to read the signed release manifest"
   fi
@@ -395,13 +398,18 @@ print(payload["channels"]["stable"][sys.argv[2]]["x86_64-linux-musl"][sys.argv[3
 
 prepare_release() {
   INSTALL_UPDATER=no
-  if [ "$PLATFORM" != linux ] || [ -n "${ENCOLLAB_VERSION:-}" ]; then
+  if [ -n "${ENCOLLAB_VERSION:-}" ]; then
     resolve_tag
     return
   fi
   # Authenticate the verifier before executing it, independently of /up.
-  _bootstrap=https://github.com/encrypted-collaboration/updater/releases/download/v0.1.1/encollab-updater-x86_64-linux-musl
-  _pin=a7c6f58c025364219c4588612d69ebcdd646c1ab7f2adfccafc69ae4be05bc80
+  UPDATE_ARCH=${ARCHIVE_SUFFIX%.tar.gz}
+  case "$UPDATE_ARCH" in
+    x86_64-linux-musl) _pin=dfb7473cacbe13e5ac30861a2e8de99bb92dbf7cb41e02959d308ce2dea6b0e8 ;;
+    aarch64-apple-darwin) _pin=3a5ae76b199dec57cfaf1b862cb5560eb9d85a6c5e103c4641917f928d45107a ;;
+    *) die "no trusted updater for $UPDATE_ARCH" ;;
+  esac
+  _bootstrap="https://github.com/encrypted-collaboration/updater/releases/download/v0.1.2/encollab-updater-$UPDATE_ARCH"
   http_get_file https://encollab.cc/up "$WORKDIR/up" || die "signed manifest download failed"
   http_get_file "$_bootstrap" "$WORKDIR/updater" || die "verifier download failed"
   [ "$(sha256_file "$WORKDIR/updater")" = "$_pin" ] || die "verifier checksum mismatch"

@@ -9,7 +9,7 @@
 # Environment:
 #   ENCOLLAB_UPDATER     Set to no to skip updater installation
 #   ENCOLLAB_VERSION     Pin a stable tag (vX.Y or vX.Y.Z)
-#   ENCOLLAB_PERSIST     systemd | crontab | rc | none
+#   ENCOLLAB_PERSIST     systemd | launchd | crontab | rc | none
 #   ENCOLLAB_SERVER_URL  Optional --server-url for persistent serve
 #   ENCOLLAB_PREFIX      Install prefix (default: $HOME/.local)
 
@@ -367,13 +367,16 @@ lookup_checksum() {
 
 # Read only the envelope already authenticated by the bootstrap verifier.
 signed_field() {
-  if have_cmd jq; then
-    jq -er --arg product "$1" --arg key "$2" \
-      '.payload | @base64d | fromjson | .channels.stable[$product]["x86_64-linux-musl"][$key]' "$WORKDIR/up"
+  if [ "$PLATFORM" = darwin ] && /usr/bin/plutil -extract payload raw -o - "$WORKDIR/up" > "$WORKDIR/payload.b64" 2>/dev/null; then
+    /usr/bin/base64 -D < "$WORKDIR/payload.b64" > "$WORKDIR/payload.json" || return 1
+    /usr/bin/plutil -extract "channels.stable.$1.$UPDATE_ARCH.$2" raw -o - "$WORKDIR/payload.json"
+  elif have_cmd jq; then
+    jq -er --arg product "$1" --arg key "$2" --arg arch "$UPDATE_ARCH" \
+      '.payload | @base64d | fromjson | .channels.stable[$product][$arch][$key]' "$WORKDIR/up"
   elif have_cmd python3; then
     python3 -I -c 'import base64,json,sys
 payload=json.loads(base64.b64decode(json.load(open(sys.argv[1]))["payload"]))
-print(payload["channels"]["stable"][sys.argv[2]]["x86_64-linux-musl"][sys.argv[3]])' "$WORKDIR/up" "$1" "$2"
+print(payload["channels"]["stable"][sys.argv[2]][sys.argv[4]][sys.argv[3]])' "$WORKDIR/up" "$1" "$2" "$UPDATE_ARCH"
   else
     die "install jq or python3 to read the signed release manifest"
   fi
@@ -381,13 +384,18 @@ print(payload["channels"]["stable"][sys.argv[2]]["x86_64-linux-musl"][sys.argv[3
 
 prepare_release() {
   INSTALL_UPDATER=no
-  if [ "$PLATFORM" != linux ] || [ -n "${ENCOLLAB_VERSION:-}" ]; then
+  if [ -n "${ENCOLLAB_VERSION:-}" ]; then
     resolve_tag
     return
   fi
   # Authenticate the verifier before executing it, independently of /up.
-  _bootstrap=https://github.com/encrypted-collaboration/updater/releases/download/v0.1.1/encollab-updater-x86_64-linux-musl
-  _pin=a7c6f58c025364219c4588612d69ebcdd646c1ab7f2adfccafc69ae4be05bc80
+  UPDATE_ARCH=${ARCHIVE_SUFFIX%.tar.gz}
+  case "$UPDATE_ARCH" in
+    x86_64-linux-musl) _pin=dfb7473cacbe13e5ac30861a2e8de99bb92dbf7cb41e02959d308ce2dea6b0e8 ;;
+    aarch64-apple-darwin) _pin=3a5ae76b199dec57cfaf1b862cb5560eb9d85a6c5e103c4641917f928d45107a ;;
+    *) die "no trusted updater for $UPDATE_ARCH" ;;
+  esac
+  _bootstrap="https://github.com/encrypted-collaboration/updater/releases/download/v0.1.2/encollab-updater-$UPDATE_ARCH"
   http_get_file https://encollab.cc/up "$WORKDIR/up" || die "signed manifest download failed"
   http_get_file "$_bootstrap" "$WORKDIR/updater" || die "verifier download failed"
   [ "$(sha256_file "$WORKDIR/updater")" = "$_pin" ] || die "verifier checksum mismatch"
@@ -587,6 +595,19 @@ install_binary() {
   fi
   mkdir -p "${PREFIX}/bin" "${DATA_DIR}"
 
+  if [ "$PLATFORM" = darwin ]; then
+    for _job in cc.encollab.client-update cc.encollab.client; do
+      _file="$HOME/Library/LaunchAgents/$_job.plist"
+      if [ -f "$_file" ]; then
+        grep -Fq 'Managed by encollab.cc/c' "$_file" || die "existing custom LaunchAgent at $_file"
+        _target="gui/$(id -u)/$_job"
+        if launchctl print "$_target" >/dev/null 2>&1; then
+          launchctl bootout "$_target" || die "cannot unload $_job"
+        fi
+        mv "$_file" "$WORKDIR/$_job.plist"
+      fi
+    done
+  fi
   if client_running; then
     info "Stopping running encollab-client before upgrade"
     if have_cmd systemctl && systemctl --user is-active --quiet encollab-client.service 2>/dev/null; then
@@ -721,7 +742,7 @@ choose_persist() {
     if [ "${PLATFORM}" = darwin ]; then
       case ${PERSIST} in
         systemd)
-          die "ENCOLLAB_PERSIST=systemd is Linux-only. On macOS use crontab, rc, or none"
+          die "ENCOLLAB_PERSIST=systemd is Linux-only. On macOS use launchd, crontab, rc, or none"
           ;;
       esac
     fi
@@ -730,7 +751,7 @@ choose_persist() {
   if ! can_prompt; then
     info "No TTY attached; installing the client binary only."
     if [ "${PLATFORM}" = darwin ]; then
-      info "Re-run with ENCOLLAB_PERSIST=crontab|rc|none to configure persistence."
+      info "Re-run with ENCOLLAB_PERSIST=launchd|crontab|rc|none to configure persistence."
     else
       info "Re-run with ENCOLLAB_PERSIST=systemd|crontab|rc|none to configure persistence."
     fi
@@ -744,8 +765,10 @@ choose_persist() {
     info "  1) User crontab (@reboot)"
     info "  2) Shell RC script (~/.bashrc / ~/.zshrc / ~/.profile)"
     info "  3) None / manual (install binary only)"
-    _choice=$(prompt_line "Choose [1-3] (default 3): " "3")
+    info "  4) LaunchAgent at login (daily updates unless disabled)"
+    _choice=$(prompt_line "Choose [1-4] (default 4): " "4")
     case ${_choice} in
+      4|launchd) PERSIST=launchd ;;
       1|crontab|cron) PERSIST="crontab" ;;
       2|rc|shell) PERSIST=rc ;;
       3|none|manual|"") PERSIST=none ;;
@@ -790,11 +813,53 @@ maybe_ask_server_url() {
   fi
 }
 
+# Write each argument as a separate plist string, including paths with spaces.
+load_agent() {
+  _label=$1
+  _policy=$2
+  shift 2
+  _agents="$HOME/Library/LaunchAgents"
+  _plist="$_agents/$_label.plist"
+  mkdir -p "$_agents"
+  {
+    printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!-- Managed by encollab.cc/c -->' '<plist version="1.0"><dict>'
+    printf '<key>Label</key><string>%s</string>\n' "$_label"
+    printf '%s\n' "$_policy" '<key>ProgramArguments</key><array>'
+    for _arg do
+      printf '<string>'
+      printf '%s\n' "$_arg" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' | tr -d '\n'
+      printf '</string>\n'
+    done
+    printf '%s\n' '</array></dict></plist>'
+  } > "$WORKDIR/agent.plist"
+  plutil -lint "$WORKDIR/agent.plist" >/dev/null || die "invalid $_label plist"
+  install -m 0600 "$WORKDIR/agent.plist" "$_plist"
+  launchctl bootstrap "gui/$(id -u)" "$_plist" || die "cannot load $_label in this login session"
+}
+
+setup_launchd() {
+  [ "$PLATFORM" = darwin ] || die "launchd requires macOS"
+  set -- "$BIN_DST" serve --data-dir "$DATA_DIR" --bind 127.0.0.1:8080
+  if [ -n "$SERVER_URL" ]; then set -- "$@" --server-url "$SERVER_URL"; fi
+  load_agent cc.encollab.client '<key>RunAtLoad</key><true/>' "$@"
+  if [ "$INSTALL_UPDATER" = yes ]; then
+    _base="$HOME/Library/Application Support/encollab-client-update"
+    mkdir -p "$_base"
+    install -m 0755 "$WORKDIR/updater" "$_base/updater"
+    if [ ! -f "$_base/config.toml" ]; then
+      "$_base/updater" init "$_base/config.toml" client "$BIN_DST"
+    fi
+    load_agent cc.encollab.client-update '<key>StartInterval</key><integer>86400</integer>' "$_base/updater" "$_base/config.toml"
+    info "Enabled daily client updates with launchd."
+  fi
+}
+
 apply_persist() {
   if [ "${PLATFORM}" = darwin ] && [ "${PERSIST}" = systemd ]; then
-    die "ENCOLLAB_PERSIST=systemd is Linux-only. On macOS use crontab, rc, or none"
+    die "ENCOLLAB_PERSIST=systemd is Linux-only. On macOS use launchd, crontab, rc, or none"
   fi
   case ${PERSIST} in
+    launchd) setup_launchd ;;
     systemd) setup_systemd ;;
     crontab|cron) setup_crontab ;;
     rc|shell) setup_rc ;;
@@ -805,7 +870,7 @@ apply_persist() {
       info "Then open http://127.0.0.1:8080"
       ;;
     *)
-      die "unknown ENCOLLAB_PERSIST='${PERSIST}' (use systemd, crontab, rc, or none)"
+      die "unknown ENCOLLAB_PERSIST='${PERSIST}' (use systemd, launchd, crontab, rc, or none)"
       ;;
   esac
 }
@@ -824,7 +889,7 @@ Windows Git Bash hands off to: irm https://encollab.cc/c.ps1 | iex
 Environment:
   ENCOLLAB_UPDATER     Set to no to skip updater installation
   ENCOLLAB_VERSION     Pin a stable release tag (vX.Y or vX.Y.Z)
-  ENCOLLAB_PERSIST     systemd | crontab | rc | none
+  ENCOLLAB_PERSIST     systemd | launchd | crontab | rc | none
   ENCOLLAB_SERVER_URL  Optional default server URL
   ENCOLLAB_PREFIX      Install prefix (default: \$HOME/.local)
 EOF
@@ -894,7 +959,7 @@ main() {
   choose_persist
   maybe_ask_server_url
   apply_persist
-  if [ "$INSTALL_UPDATER" = yes ] && { [ "$PERSIST" != systemd ] || ! user_systemd_available; }; then
+  if [ "$INSTALL_UPDATER" = yes ] && [ "$PERSIST" != launchd ] && { [ "$PERSIST" != systemd ] || ! user_systemd_available; }; then
     install -m 0755 "$WORKDIR/updater" "$PREFIX/bin/encollab-updater"
   fi
 

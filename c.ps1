@@ -202,8 +202,8 @@ function Start-ClientNow([string]$BinPath, [string]$DataDir, [string]$ServerUrl)
 
 function Get-SignedRelease([string]$WorkDir) {
   # Authenticate the verifier independently of the manifest it will check.
-  $bootstrap = 'https://github.com/encrypted-collaboration/updater/releases/download/v0.1.1/encollab-updater-x86_64-windows.exe'
-  $pin = '4787329650513f6cac04ad11a4f0b14e0c3027ce420b5fb6bbd56b3ccdca0767'
+  $bootstrap = 'https://github.com/encrypted-collaboration/updater/releases/download/v0.1.2/encollab-updater-x86_64-windows.exe'
+  $pin = 'c660735ddeaf4eb405547ac07be164d8441fbd1f1969c243c3a46d8a1c9294f5'
   $manifest = Join-Path $WorkDir 'up'
   $tmp = Join-Path $WorkDir 'updater.exe'
   Invoke-WebRequest -Uri 'https://encollab.cc/up' -OutFile $manifest -UseBasicParsing

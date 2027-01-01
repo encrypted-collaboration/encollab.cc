@@ -6,8 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  linux:
-    runs-on: ubuntu-24.04
+  posix:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,6 +27,23 @@ jobs:
           done
           test -x "$HOME/.local/bin/encollab-client"
           test -x "$HOME/.local/bin/encollab-server"
+      - name: Check Mac LaunchAgents without starting services on the runner
+        if: runner.os == 'macOS'
+        run: |
+          set -eu
+          export HOME="$RUNNER_TEMP/Mac & Home" ENCOLLAB_PERSIST=launchd
+          export ENCOLLAB_SERVER_URL='https://example.org:8443'
+          mkdir -p "$HOME" "$RUNNER_TEMP/mock"
+          printf '%s\n' '#!/bin/sh' 'test "$1" = bootstrap && plutil -lint "$3"' > "$RUNNER_TEMP/mock/launchctl"
+          chmod +x "$RUNNER_TEMP/mock/launchctl"
+          sed 's|http_get_file https://encollab.cc/up|cp ./up|' c > "$RUNNER_TEMP/install"
+          PATH="$RUNNER_TEMP/mock:$PATH" sh "$RUNNER_TEMP/install"
+          base="$HOME/Library/Application Support/encollab-client-update"
+          "$base/updater" --verify up
+          grep -q cc.encollab.client "$base/config.toml"
+          agents="$HOME/Library/LaunchAgents"
+          test "$(plutil -extract ProgramArguments.0 raw "$agents/cc.encollab.client.plist")" = "$HOME/.local/bin/encollab-client"
+          test "$(plutil -extract StartInterval raw "$agents/cc.encollab.client-update.plist")" = 86400
   windows:
     runs-on: windows-2025
     steps:

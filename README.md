@@ -26,7 +26,7 @@ Manual archive downloads remain available later on the page and at:
 
 https://github.com/encrypted-collaboration/encollab/releases
 
-The POSIX installers are the extensionless files `c` and `s`. They install Linux x86_64 musl archives, and macOS Apple Silicon archives named `encollab-client-<tag>-aarch64-apple-darwin.tar.gz` or `encollab-server-<tag>-aarch64-apple-darwin.tar.gz` when those files are in the release. If a macOS archive is not published yet, the script exits with a message that points at GitHub Releases. The Windows installers are `c.ps1` and `s.ps1`. Linux and Windows use the signed stable channel by default. macOS and explicit version pins retain the GitHub release checksum flow. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
+The POSIX installers are the extensionless files `c` and `s`. They install Linux x86_64 musl archives, and macOS Apple Silicon archives named `encollab-client-<tag>-aarch64-apple-darwin.tar.gz` or `encollab-server-<tag>-aarch64-apple-darwin.tar.gz` when those files are in the release. If a macOS archive is not published yet, the script exits with a message that points at GitHub Releases. The Windows installers are `c.ps1` and `s.ps1`. Linux, Apple Silicon macOS and Windows use the signed stable channel by default. Explicit version pins retain the GitHub release checksum flow. Pin a release with `ENCOLLAB_VERSION=v0.1.0`.
 
 `download/index.html` and `releases.html` redirect visitors to that same Releases page.
 
@@ -68,14 +68,16 @@ Product claims on the site are taken from the public encollab repository: README
 
 ## Signed daily updates
 
-The [Rust updater](https://github.com/encrypted-collaboration/updater) is installed by default on unpinned x86_64 Linux and Windows installations. No user-supplied digest is required. Linux needs jq or Python 3 to read the verified payload.
+The [Rust updater](https://github.com/encrypted-collaboration/updater) is installed by default on unpinned Linux x86_64, Apple Silicon macOS and Windows x86_64 installations. No user-supplied digest is required. Linux needs jq or Python 3 to read the verified payload.
 
-The scripts fetch the signed `https://encollab.cc/up` file and a fixed v0.1.1 verifier from GitHub. They check the verifier against a digest embedded in the installer before executing it. The verifier checks the LMS signature with the embedded production key. Only then do the scripts use the stable channel's URLs and hashes for the application archive and updater. If the updater matches the verifier, the same download is reused. Verification errors stop installation.
+The scripts fetch the signed `https://encollab.cc/up` file and a fixed v0.1.2 verifier from GitHub. They check the verifier against a digest embedded in the installer before executing it. The verifier checks the LMS signature with the embedded production key. Only then do the scripts use the stable channel's URLs and hashes for the application archive and updater. If the updater matches the verifier, the same download is reused. Verification errors stop installation.
 
-Set `ENCOLLAB_UPDATER=no` to skip installing the updater. This still verifies the app against the signed manifest. Manual installs place the updater next to the app as `encollab-updater` or `encollab-updater.exe` without scheduling it. To enable daily checks, choose systemd on Linux or scheduled tasks on Windows.
+Set `ENCOLLAB_UPDATER=no` to skip installing the updater. This still verifies the app against the signed manifest. Manual installs place the updater next to the app as `encollab-updater` or `encollab-updater.exe` without scheduling it. To enable daily checks, choose systemd on Linux, launchd for the Mac client, or scheduled tasks on Windows.
+
+On a Mac, the interactive client installer defaults to a login LaunchAgent. For noninteractive setup in a logged-in desktop session, run `curl -fsSL https://encollab.cc/c | ENCOLLAB_PERSIST=launchd sh`. The client and daily updater jobs are `cc.encollab.client` and `cc.encollab.client-update` in `~/Library/LaunchAgents`. The updater, config and state live under `~/Library/Application Support/encollab-client-update`. The Mac server runs manually as the current user. macOS uses plutil to read the signed payload, with jq or Python 3 as a fallback.
 
 Publish the offline signer's output unchanged as `/up` alongside these scripts. Keep the pinned verifier release available. Never upload signing state.
 
 Each managed product gets a separate stable-channel config and self-update entry. Linux uses encollab-client-update.timer under the user manager or encollab-server-update.timer under the system manager. Files live in ~/.local/share/encollab-client-update or /var/lib/encollab-server-update. Windows uses daily tasks encollab-client-update under the current user and encollab-server-update under SYSTEM, with directories of the same names under LocalAppData and Program Files respectively. Protect these directories and preserve config.toml.state. Existing configs are retained. Review the binary path after changing installation prefixes.
 
-macOS, manual startup modes and installs with ENCOLLAB_VERSION set do not create update schedules. To pin an already managed install, first disable its existing timer or task. On Linux use `systemctl --user disable --now encollab-client-update.timer` or `sudo systemctl disable --now encollab-server-update.timer`. On Windows use Disable-ScheduledTask with the corresponding task name.
+Manual startup modes and installs with ENCOLLAB_VERSION set do not create update schedules. To pin an already managed install, first disable its existing timer or task. On macOS use `launchctl bootout "gui/$(id -u)/cc.encollab.client-update"` and move its plist out of LaunchAgents. On Linux use `systemctl --user disable --now encollab-client-update.timer` or `sudo systemctl disable --now encollab-server-update.timer`. On Windows use Disable-ScheduledTask with the corresponding task name.
